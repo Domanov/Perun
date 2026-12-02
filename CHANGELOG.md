@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Teleporting bots works while the world is paused. The pause kept putting each bot back where it froze.
+
 ## 0.13.0 (2026-11-25)
 - Groups: the Units tab (B) now has BOTS and GROUPS. A group spawns as one squad: the leader first, every member following him, sharing one group and its enemies.
   - SPT presets: every boss group in the server's map data (Reshala and guards, Goons, Kaban, Kollontay, Raiders, Rogues, Cultists, …), with the counts the maps use; a range like 2–4 is rolled on each placement. The summary lists the members, their attitude toward the leader and the maps they come from.

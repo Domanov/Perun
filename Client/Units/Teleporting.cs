@@ -61,6 +61,7 @@ internal static class Teleporting
                 bot.Mover.Stop();
                 LinkedFromField?.SetValue(bot.Mover, position);
                 bot.Mover.Teleport(position);
+                WorldPause.MoveFrozen(bot, position);
             }
             else
             {

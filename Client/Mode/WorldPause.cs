@@ -137,6 +137,15 @@ internal static class WorldPause
         return true;
     }
 
+    // KeepFrozen puts a paused bot back where it froze every frame; a deliberate move has to become its new spot.
+    public static void MoveFrozen(BotOwner bot, Vector3 position)
+    {
+        if (Paused && bot != null && Frozen.ContainsKey(bot))
+        {
+            Frozen[bot] = position;
+        }
+    }
+
     private static void OnPause()
     {
         _pausedAt = DateTime.UtcNow;
