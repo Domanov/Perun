@@ -54,6 +54,7 @@ internal static class Possession
         }
 
         OrderService.Complete(bot);
+        WorldPause.Release(bot);
         try
         {
             bot.Mover?.Stop();

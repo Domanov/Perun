@@ -45,7 +45,6 @@ internal static class Constants
         internal const string LabelControlUnsupported = "Taking control doesn't work with this game version (see the log)";
         internal const string LabelFikaControlHostOnly = "Taking control in Fika: only the host, with \"Allow take control in Fika\" on (F12)";
         internal const string LabelControlUnavailable = "Taking control of a bot isn't available here";
-        internal const string LabelResumeFirst = "Resume the world first (P)";
         internal const string LabelSelectOneBot = "Select one bot first";
         internal const string LabelOrbitAsleep = "ORBIT has {0} asleep; it wakes when the camera gets close, then try again";
         internal const string LabelLoadingArms = "Loading {0}'s arms…";
@@ -58,7 +57,6 @@ internal static class Constants
         internal const string LabelCrateEmpty = "The arsenal crate is empty: fill it in the ARSENAL tab (CRATE view)";
         internal const string LabelCrateFailed = "Can't open the arsenal crate (see log)";
         internal const string LabelControlEndedDied = "Control ended: the bot died";
-        internal const string LabelControlEndedPaused = "Control ended: the world was paused";
         internal const string LabelGiveBackFailed = "Giving the bot back failed ({0}); back to your character";
         internal const string LabelBackToAi = "{0} is back to its AI";
         internal const string LabelBackToAiFailed = "{0} is back to its AI, but {1} cleanup step(s) failed (see the log)";

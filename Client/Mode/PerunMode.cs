@@ -389,12 +389,6 @@ internal sealed class PerunMode
             return;
         }
 
-        if (WorldPause.Paused)
-        {
-            Notify(LabelResumeFirst);
-            return;
-        }
-
         if (OnlyWatchable())
         {
             return;
@@ -487,7 +481,7 @@ internal sealed class PerunMode
     private void TickArrival()
     {
         Player bot = _finishWhenArrived;
-        if (bot == null || bot.HealthController == null || !bot.HealthController.IsAlive || WorldPause.Paused)
+        if (bot == null || bot.HealthController == null || !bot.HealthController.IsAlive)
         {
             _finishWhenArrived = null;
             _finalApproach = false;
@@ -549,7 +543,7 @@ internal sealed class PerunMode
     private void TickSettle()
     {
         Player bot = _settling;
-        if (bot == null || bot.HealthController == null || !bot.HealthController.IsAlive || WorldPause.Paused)
+        if (bot == null || bot.HealthController == null || !bot.HealthController.IsAlive)
         {
             _settling = null;
             Possession.End();
@@ -649,11 +643,6 @@ internal sealed class PerunMode
         if (Input.GetKeyDown(Plugin.CrateKey.Value) && !PerunHud.InputBlocked && !ArsenalCrate.IsOpen)
         {
             OpenCrate(bot);
-        }
-
-        if (WorldPause.Paused)
-        {
-            StopControl(LabelControlEndedPaused);
         }
     }
 
@@ -1172,11 +1161,6 @@ internal sealed class PerunMode
         }
 
         Vector3? dropAt = Plugin.DropAtCursor.Value && Picker.HasNavPoint ? Picker.NavPoint : null;
-
-        if (WorldPause.Paused)
-        {
-            Commands.SetPaused(false);
-        }
 
         Active = false;
         OwnsCamera = false;

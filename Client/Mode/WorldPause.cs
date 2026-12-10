@@ -146,6 +146,12 @@ internal static class WorldPause
         }
     }
 
+    // A bot taken over while paused must leave the frozen set, or KeepFrozen pulls the controlled body back every frame.
+    public static void Release(BotOwner bot)
+    {
+        Frozen.Remove(bot);
+    }
+
     private static void OnPause()
     {
         _pausedAt = DateTime.UtcNow;

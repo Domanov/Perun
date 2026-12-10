@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Teleporting bots works while the world is paused. The pause kept putting each bot back where it froze.
+- While the world is paused you can take control of a bot or return to your own body and move; everything else stays frozen. Leaving RTS mode no longer resumes the world.
 
 ## 0.13.0 (2026-11-25)
 - Groups: the Units tab (B) now has BOTS and GROUPS. A group spawns as one squad: the leader first, every member following him, sharing one group and its enemies.
