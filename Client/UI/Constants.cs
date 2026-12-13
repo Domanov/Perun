@@ -237,6 +237,7 @@ internal static class Constants
         internal const string LabelLockRelease = " · L or WASD releases</color>";
         internal const string LabelPlacingGroupClick = "<color=#ffc847>Placing group: click · drag to turn · Ctrl+wheel spread · RMB cancels</color>";
         internal const string LabelPlacingClickThe = "<color=#ffc847>Placing: click the map · drag to turn · RMB cancels</color>";
+        internal const string LabelPlacingTeleport = "<color=#ffc847>Teleporting: click the map · drag to turn · Ctrl+wheel spread · RMB cancels</color>";
         internal const string LabelTimeHeader = "<color=#7f8a95>TIME</color>  ";
         internal const string LabelUnitsHeader = "<color=#7f8a95>UNITS</color>  ";
         internal const string LabelSpawningTail = " spawning</color>";

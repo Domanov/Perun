@@ -157,13 +157,14 @@ internal static class Commands
         return Healing.Heal(Copy(units));
     }
 
-    public static int Teleport(IReadOnlyList<Player> units, Vector3 point)
+    // A remote game master's teleport has no facing: the order packet carries a point only.
+    public static int Teleport(IReadOnlyList<Player> units, Vector3 point, float? yaw = null, float spacing = 0f)
     {
         if (Remote != null)
         {
             return Remote.Teleport(Copy(units), point);
         }
-        return Teleporting.Teleport(Copy(units), point);
+        return Teleporting.Teleport(Copy(units), point, yaw, spacing);
     }
 
     public static void SetPaused(bool paused)

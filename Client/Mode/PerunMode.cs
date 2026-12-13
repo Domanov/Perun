@@ -154,7 +154,7 @@ internal sealed class PerunMode
 
     private bool SpreadGroup(float wheel)
     {
-        if (Hud?.Spawn.Group == null || !(Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
+        if ((Hud?.Spawn.Group == null && !_teleportArmed) || !(Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
         {
             return false;
         }
@@ -212,7 +212,7 @@ internal sealed class PerunMode
         Notify(LabelPickTeleport);
     }
 
-    private void TeleportSelection(Vector3 point)
+    private void TeleportSelection(Vector3 point, float? yaw = null)
     {
         if (float.IsInfinity(point.x))
         {
@@ -224,7 +224,7 @@ internal sealed class PerunMode
         {
             _parking.MoveReturn(point);
         }
-        int count = Commands.Teleport(WithoutSelf(), point);
+        int count = Commands.Teleport(WithoutSelf(), point, yaw, GroupSpacing);
         Notify(count == 0 && self ? LabelReturnHere : count == 0 ? LabelNothingToTeleport : string.Format(LabelTeleported, count, Skipped));
     }
 
@@ -847,7 +847,7 @@ internal sealed class PerunMode
         if (_teleportArmed)
         {
             _teleportArmed = false;
-            TeleportSelection(point);
+            TeleportSelection(point, yaw ?? Camera.Yaw);
             return true;
         }
 

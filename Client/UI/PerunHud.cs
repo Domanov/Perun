@@ -93,6 +93,9 @@ internal sealed class PerunHud
     private GroupPlan _previewPlan;
     private int _previewColorVersion = -1;
     private readonly List<Color> _previewColors = new();
+    private readonly List<Color> _teleportColors = new();
+    private int _teleportPreviewCount = -1;
+    private int _teleportPreviewColorVersion = -1;
 
     private bool _dockOpen = true;
     private AssetTab _tab = AssetTab.Units;
@@ -719,6 +722,18 @@ internal sealed class PerunHud
             }
             GUI.Label(new Rect(cursorPosition.x + 14f, Screen.height - cursorPosition.y - 8f, 300f, 22f), ghost, _label2);
         }
+
+        if (_mode.TeleportArmed)
+        {
+            if (!MouseOverUi && (picker.HasNavPoint || picker.Turning))
+            {
+                DrawTeleportPreview(camera, picker);
+            }
+        }
+        else
+        {
+            _teleportPreviewCount = -1;
+        }
     }
 
     private string Ghost(string name, WildSpawnType role, int count, bool ready)
@@ -767,11 +782,37 @@ internal sealed class PerunHud
             }
         }
 
+        DrawWedge(camera, picker, _previewColors, true);
+    }
+
+    // Same order as Teleporting.Teleport with a yaw: the selection minus your own character.
+    private void DrawTeleportPreview(Camera camera, CursorPicker picker)
+    {
+        IReadOnlyList<Player> selection = picker.Selection;
+        if (selection.Count != _teleportPreviewCount || _teleportPreviewColorVersion != BotKinds.ColorVersion)
+        {
+            _teleportPreviewCount = selection.Count;
+            _teleportPreviewColorVersion = BotKinds.ColorVersion;
+            _teleportColors.Clear();
+            for (int i = 0; i < selection.Count; i++)
+            {
+                Player unit = selection[i];
+                if (unit != null && !unit.IsYourPlayer)
+                {
+                    _teleportColors.Add(Plugin.KindColors.TryGetValue(BotKinds.Classify(unit), out var entry) ? entry.Value : Color.white);
+                }
+            }
+        }
+        DrawWedge(camera, picker, _teleportColors, false);
+    }
+
+    private void DrawWedge(Camera camera, CursorPicker picker, List<Color> colors, bool crown)
+    {
         _dot ??= Dot(32);
         Vector3 anchor = picker.Turning ? picker.TurnAnchor : picker.NavPoint;
         Vector3 heading = Formation.Heading(picker.Turning ? picker.TurnYaw : _mode.Camera.Yaw);
         Color previous = GUI.color;
-        for (int i = 0; i < _previewColors.Count; i++)
+        for (int i = 0; i < colors.Count; i++)
         {
             if (!CursorPicker.ToScreen(camera, anchor + Formation.Wedge(i, _mode.GroupSpacing, heading), out Vector2 screen))
             {
@@ -780,9 +821,9 @@ internal sealed class PerunHud
             float size = i == 0 ? 16f : 10f;
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
             GUI.DrawTexture(new Rect(screen.x - size / 2f - 2f, screen.y - size / 2f - 2f, size + 4f, size + 4f), _dot);
-            GUI.color = _previewColors[i];
+            GUI.color = colors[i];
             GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), _dot);
-            if (i == 0)
+            if (i == 0 && crown)
             {
                 GUI.color = previous;
                 GUI.Label(new Rect(screen.x - 20f, screen.y - size - 14f, 40f, 20f), "<color=#ffc847>♛</color>", _label);
@@ -838,7 +879,9 @@ internal sealed class PerunHud
             ? LabelPlacingGroupClick
             : _spawn.Armed
                 ? LabelPlacingClickThe
-                : _hint;
+                : _mode.TeleportArmed
+                    ? LabelPlacingTeleport
+                    : _hint;
 
         b.Clear();
         if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance.GameDateTime != null)
