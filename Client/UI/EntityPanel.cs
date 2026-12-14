@@ -8,6 +8,7 @@ using Perun.Client.Orders;
 using Perun.Client.Units;
 using UnityEngine;
 using static Perun.Client.UI.Constants.EntityPanel;
+using static Perun.Client.UI.Constants.Markup;
 
 namespace Perun.Client.UI;
 
@@ -220,7 +221,7 @@ internal sealed class EntityPanel
                 continue;
             }
             group.Sort((a, b) => string.CompareOrdinal(a.Text, b.Text));
-            _groupLabels[g] = $"{(_collapsed[g] ? "▸" : "▾")} <color={BotKinds.Hex(Order[g])}>{KindNames[g]}</color>  <color=#7f8a95>{group.Count}</color>";
+            _groupLabels[g] = $"{(_collapsed[g] ? GlyphCollapsed : GlyphExpanded)} {MarkupColorOpen}{BotKinds.Hex(Order[g])}>{KindNames[g]}{MarkupColorEnd}  {MarkupColorOpen}{ColorMuted}>{group.Count}{MarkupColorEnd}";
         }
 
         if (_headerTotal != _total)
@@ -273,13 +274,13 @@ internal sealed class EntityPanel
         StringBuilder b = _builder.Clear();
         if (ours)
         {
-            b.Append("<color=#ffc847>★</color> ");
+            b.Append(MarkupColorOpen + ColorAccent + ">" + GlyphStar + MarkupColorEnd + " ");
         }
         Profile profile = player.Profile;
-        b.Append(MarkupColorOpen).Append(BotKinds.Hex(kind)).Append('>').Append(profile?.Nickname ?? "?").Append("</color>");
+        b.Append(MarkupColorOpen).Append(BotKinds.Hex(kind)).Append('>').Append(profile?.Nickname ?? LabelUnknown).Append(MarkupColorEnd);
         if (profile != null && Bots.IsBot(player))
         {
-            b.Append("  <color=#7f8a95>").Append(SpawnNames.Of(profile.Info.Settings.Role)).Append("</color>");
+            b.Append("  " + MarkupColorOpen + ColorMuted + ">").Append(SpawnNames.Of(profile.Info.Settings.Role)).Append(MarkupColorEnd);
         }
         else if (player.IsYourPlayer)
         {
@@ -287,7 +288,7 @@ internal sealed class EntityPanel
         }
         if (ordered)
         {
-            b.Append("  <color=#ffc847>»</color>");
+            b.Append("  " + MarkupColorOpen + ColorAccent + ">" + GlyphOrdered + MarkupColorEnd);
         }
         entry.Text = b.ToString();
         return entry;

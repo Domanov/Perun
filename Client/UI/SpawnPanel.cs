@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using EFT;
 using Perun.Client.Units;
@@ -11,8 +12,8 @@ internal sealed class SpawnPanel
     private static readonly string[] DifficultyNames = { LabelEasy, LabelNormal, LabelHard, LabelImpossible };
     private static readonly BotDifficulty[] Difficulties = { BotDifficulty.easy, BotDifficulty.normal, BotDifficulty.hard, BotDifficulty.impossible };
     private static readonly string[] SubTabs = { ChipBots, ChipGroups };
-    private static readonly string[] CountNames = { "1", "2", "3", "4", "5", "6", "8", "10" };
     private static readonly int[] CountValues = { 1, 2, 3, 4, 5, 6, 8, 10 };
+    private static readonly string[] CountNames = Array.ConvertAll(CountValues, count => count.ToString());
 
     private const float RowHeight = 22f;
 
@@ -121,7 +122,7 @@ internal sealed class SpawnPanel
 
         GUILayout.Label(LabelFaction, Theme.Header);
         int category = GUILayout.SelectionGrid(_category, _catalog.CategoryNames, 3, Theme.Tab);
-        if (category != _category)
+        if (category != _category && Event.current.type != EventType.Layout)
         {
             _pendingCategory = category;
         }

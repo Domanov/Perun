@@ -29,10 +29,10 @@ internal sealed class WeatherSnapshot
     public string Summary { get; set; }
 
     [JsonIgnore]
-    public string OpenLabel => _openLabel ??= "▾ " + Name;
+    public string OpenLabel => _openLabel ??= GlyphOpenLabel + Name;
 
     [JsonIgnore]
-    public string ClosedLabel => _closedLabel ??= "▸ " + Name;
+    public string ClosedLabel => _closedLabel ??= GlyphClosedLabel + Name;
 
     private string _openLabel;
     private string _closedLabel;
@@ -41,6 +41,8 @@ internal sealed class WeatherSnapshot
 internal static class WeatherSnapshots
 {
     private const int Limit = 16;
+    private const float FogMin = 0.001f;
+    private const float FogRange = 0.254f;
 
     private static readonly string FilePath = Path.Combine(BepInEx.Paths.ConfigPath, FileWeather);
     private static List<WeatherSnapshot> _items;
@@ -135,7 +137,11 @@ internal static class WeatherSnapshots
         return s.Summary;
     }
 
-    public static float FogPercent(float fog) => Mathf.Sqrt(Mathf.Clamp01((fog - 0.001f) / 0.254f)) * 100f;
+    public static float FogPercent(float fog) => FogToSlider(fog) * 100f;
+
+    public static float FogToSlider(float fog) => Mathf.Sqrt(Mathf.Clamp01((fog - FogMin) / FogRange));
+
+    public static float SliderToFog(float amount) => FogMin + amount * amount * FogRange;
 
     private static WeatherDebug.Direction ToDirection(Vector2 wind)
     {

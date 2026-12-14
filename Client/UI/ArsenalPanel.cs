@@ -10,6 +10,7 @@ using Perun.Client.Units;
 
 using UnityEngine;
 using static Perun.Client.UI.Constants.ArsenalPanel;
+using static Perun.Client.UI.Constants.Markup;
 
 namespace Perun.Client.UI;
 
@@ -83,6 +84,15 @@ internal sealed class ArsenalPanel
     private WildSpawnType? _role;
     private string _roleName = "";
     private Action _pendingAction;
+    private const float CrateRefresh = 0.5f;
+    private readonly List<Item> _crateItems = new();
+    private readonly List<string> _crateLabels = new();
+    private float _nextCrate;
+    private Vector2 _crateScroll;
+    private string _crateTitle = "";
+    private string _crateHint = "";
+    private KeyCode _crateHintKey = KeyCode.None;
+    private int _crateCount = -1;
 
     public void DrawContent(IReadOnlyList<Player> selection, WildSpawnType? role, string roleName)
     {
@@ -170,7 +180,7 @@ internal sealed class ArsenalPanel
                 _pendingAction = () => ApplyToUnits(Loadouts.From(saved));
             }
             GUI.enabled = idle;
-            if (GUILayout.Button("✕", Theme.Button, GUILayout.Width(26f), GUILayout.Height(RowHeight)))
+            if (GUILayout.Button(GlyphClose, Theme.Button, GUILayout.Width(26f), GUILayout.Height(RowHeight)))
             {
                 _pendingAction = () => DeleteSaved(saved);
             }
@@ -409,7 +419,7 @@ internal sealed class ArsenalPanel
                 _pendingTarget = _target == i ? Inventory : i;
             }
             GUI.enabled = _slotFilled[i] && !_busy;
-            if (GUILayout.Button("✕", Theme.Button, GUILayout.Width(26f), GUILayout.Height(RowHeight)))
+            if (GUILayout.Button(GlyphClose, Theme.Button, GUILayout.Width(26f), GUILayout.Height(RowHeight)))
             {
                 Clear(i);
             }
@@ -419,7 +429,7 @@ internal sealed class ArsenalPanel
 
         GUILayout.Space(4f);
         GUILayout.Label(_targetLabel, Theme.Header);
-        DrawCatalogue(Event.current, false);
+        DrawCatalogue(current, false);
         GUILayout.Label(_busy ? LabelWorkingPlain : _status, Theme.Label);
     }
 
@@ -465,18 +475,7 @@ internal sealed class ArsenalPanel
         }
         GUILayout.EndScrollView();
         _list.MeasureView();
-
     }
-
-    private const float CrateRefresh = 0.5f;
-    private readonly List<Item> _crateItems = new();
-    private readonly List<string> _crateLabels = new();
-    private float _nextCrate;
-    private Vector2 _crateScroll;
-    private string _crateTitle = "";
-    private string _crateHint = "";
-    private KeyCode _crateHintKey = KeyCode.None;
-    private int _crateCount = -1;
 
     private void DrawCrate()
     {
@@ -504,7 +503,7 @@ internal sealed class ArsenalPanel
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(_crateLabels[i], Theme.Row, GUILayout.Height(RowHeight));
                 GUI.enabled = !_busy && !ArsenalCrate.IsOpen;
-                if (GUILayout.Button("✕", Theme.Button, GUILayout.Width(26f), GUILayout.Height(RowHeight)))
+                if (GUILayout.Button(GlyphClose, Theme.Button, GUILayout.Width(26f), GUILayout.Height(RowHeight)))
                 {
                     Item item = _crateItems[i];
                     _pendingAction = () =>
@@ -540,7 +539,7 @@ internal sealed class ArsenalPanel
         {
             Item item = _crateItems[i];
             string name = item.ShortName.Localized();
-            _crateLabels[i] = item.StackObjectsCount > 1 ? $"{name}  <color=#9fb4c8>×{item.StackObjectsCount}</color>" : name;
+            _crateLabels[i] = item.StackObjectsCount > 1 ? $"{name}  {MarkupColorOpen}{ColorHint}>{GlyphTimes}{item.StackObjectsCount}{MarkupColorEnd}" : name;
         }
     }
 
@@ -582,8 +581,8 @@ internal sealed class ArsenalPanel
         {
             _unit = unit;
             _unitTitle = unit != null ? string.Format(LabelArsenalUnitHeader, unit.Profile?.Nickname) : "";
-            System.Array.Clear(_slotText, 0, _slotText.Length);
-            System.Array.Clear(_slotItem, 0, _slotItem.Length);
+            Array.Clear(_slotText, 0, _slotText.Length);
+            Array.Clear(_slotItem, 0, _slotItem.Length);
             _status = "";
             _dirty = true;
             _nextSlots = 0f;
@@ -637,7 +636,7 @@ internal sealed class ArsenalPanel
             _slotItem[i] = item;
             _slotFilled[i] = item != null;
             string name = item != null ? item.ShortName.Localized() : LabelEmptySlot;
-            _slotText[i] = $"<color=#9fb4c8>{Slots[i].label}</color>  {name}";
+            _slotText[i] = $"{MarkupColorOpen}{ColorHint}>{Slots[i].label}{MarkupColorEnd}  {name}";
         }
 
         if (_labelTarget != _target)
@@ -733,10 +732,10 @@ internal sealed class ArsenalPanel
 
     private static string Describe(ArsenalResult result, string success) => result.Status switch
     {
-        ArsenalStatus.Ok => $"<color=#8be38b>{success}</color>",
-        ArsenalStatus.Busy => $"<color=#ffc847>{result.Message}</color>",
-        ArsenalStatus.Cancelled => $"<color=#9fb4c8>{result.Message}</color>",
-        ArsenalStatus.RollbackFailed => $"<b><color=#ff5a4a>{result.Message}</color></b>",
-        _ => $"<color=#ff8a7a>{result.Message}</color>"
+        ArsenalStatus.Ok => $"{MarkupColorOpen}{ColorGood}>{success}{MarkupColorEnd}",
+        ArsenalStatus.Busy => $"{MarkupColorOpen}{ColorAccent}>{result.Message}{MarkupColorEnd}",
+        ArsenalStatus.Cancelled => $"{MarkupColorOpen}{ColorHint}>{result.Message}{MarkupColorEnd}",
+        ArsenalStatus.RollbackFailed => $"{MarkupBoldOpen}{MarkupColorOpen}{ColorDanger}>{result.Message}{MarkupColorEnd}{MarkupBoldEnd}",
+        _ => $"{MarkupColorOpen}{ColorSoft}>{result.Message}{MarkupColorEnd}"
     };
 }

@@ -1,4 +1,6 @@
 using UnityEngine;
+using static Perun.Client.UI.Constants.Markup;
+using static Perun.Client.UI.Constants.Theme;
 
 namespace Perun.Client.UI;
 
@@ -50,7 +52,7 @@ internal static class Theme
     public static string Celsius(float value)
     {
         int index = Mathf.Clamp(Mathf.RoundToInt(value), -100, 100) + 100;
-        return Degrees[index] ??= (index - 100) + " °C";
+        return Degrees[index] ??= (index - 100) + CelsiusSuffix;
     }
 
     public static string Time(float hours)
@@ -66,9 +68,9 @@ internal static class Theme
         int index = Mathf.RoundToInt(factor * 2f);
         if (index < 0 || index >= Factors.Length)
         {
-            return $"×{factor:0.#}";
+            return $"{GlyphTimes}{factor:0.#}";
         }
-        return Factors[index] ??= $"×{index / 2f:0.#}";
+        return Factors[index] ??= $"{GlyphTimes}{index / 2f:0.#}";
     }
 
     public static void Ensure()

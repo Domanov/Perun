@@ -5,6 +5,7 @@ using EFT;
 using Perun.Client.Compat;
 using Perun.Client.Units;
 using static Perun.Client.UI.Constants.RoleCatalog;
+using static Perun.Client.UI.Constants.Markup;
 
 namespace Perun.Client.UI;
 
@@ -99,7 +100,7 @@ internal sealed class RoleCatalog
                 if (name.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0 || SpawnNames.Id(Roles[c][i]).IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     roles.Add(Roles[c][i]);
-                    names.Add(name + MarkupCategoryOpen + CategoryNames[c] + MarkupColorClose);
+                    names.Add(name + MarkupCategoryOpen + CategoryNames[c] + MarkupColorEnd);
                 }
             }
         }

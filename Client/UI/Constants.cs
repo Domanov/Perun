@@ -2,6 +2,39 @@ namespace Perun.Client.UI;
 
 internal static class Constants
 {
+    internal static class Markup
+    {
+        internal const string MarkupColorOpen = "<color=";
+        internal const string MarkupColorEnd = "</color>";
+        internal const string MarkupBoldOpen = "<b>";
+        internal const string MarkupBoldEnd = "</b>";
+
+        internal const string ColorHint = "#9fb4c8";
+        internal const string ColorMuted = "#7f8a95";
+        internal const string ColorAccent = "#ffc847";
+        internal const string ColorGood = "#8be38b";
+        internal const string ColorBad = "#ff8080";
+        internal const string ColorSoft = "#ff8a7a";
+        internal const string ColorDanger = "#ff5a4a";
+
+        internal const string GlyphClose = "✕";
+        internal const string GlyphCrown = "♛";
+        internal const string GlyphStar = "★";
+        internal const string GlyphOrdered = "»";
+        internal const string GlyphExpanded = "▾";
+        internal const string GlyphCollapsed = "▸";
+        internal const string GlyphEmpty = "○";
+        internal const string GlyphMinus = "−";
+        internal const string GlyphPlus = "+";
+        internal const string GlyphTimes = "×";
+        internal const string SeparatorDot = " · ";
+    }
+
+    internal static class Theme
+    {
+        internal const string CelsiusSuffix = " °C";
+    }
+
     internal static class ArsenalPanel
     {
         internal const string ChipLoadouts = "LOADOUTS";
@@ -107,8 +140,7 @@ internal static class Constants
         internal const string LabelHint = "Click select · Shift add · double-click fly to · Shift+click group selects all";
         internal const string LabelEntities = "ENTITIES  <color=#9fb4c8>{0}</color>";
         internal const string LabelYou = "  <color=#7f8a95>(you)</color>";
-
-        internal const string MarkupColorOpen = "<color=";
+        internal const string LabelUnknown = "?";
     }
 
     internal static class GroupEditor
@@ -187,8 +219,6 @@ internal static class Constants
         internal const string ChipNewGroup = "New group";
         internal const string ChipLinkLeaders = "LINK LEADERS";
 
-        internal const string MarkupColorOpen = "<color=";
-
         internal const string ControlSearch = "PerunGroupSearch";
     }
 
@@ -263,8 +293,18 @@ internal static class Constants
         internal const string LabelReturnHereMarkup = "<color=#FF33FF>" + LabelReturnHere + "</color>";
         internal const string LabelYouSuffix = " (you)";
         internal const string LabelPlayerSuffix = " (player)";
+        internal const string LabelUnknown = "?";
 
-        internal const string MarkupColorOpen = "<color=";
+        internal const string MarkerSelected = "▶ ";
+        internal const string MarkerOrdered = Markup.GlyphOrdered + " ";
+        internal const string MarkerOurs = Markup.GlyphStar + " ";
+        internal const string MarkerForced = "✖";
+        internal const string MarkerMove = "✚";
+
+        internal const string SpinnerFrameOne = "◐";
+        internal const string SpinnerFrameTwo = "◓";
+        internal const string SpinnerFrameThree = "◑";
+        internal const string SpinnerFrameFour = "◒";
 
         internal const string LabelPausedHost = "<size=20><b>PAUSED</b></size>  <color=#9fb4c8>P to resume</color>";
         internal const string LabelPausedClient = "<size=20><b>PAUSED</b></size>  <color=#9fb4c8>by the game master</color>";
@@ -303,7 +343,6 @@ internal static class Constants
         internal const string MatchInfected = "infected";
 
         internal const string MarkupCategoryOpen = "  <color=#7f8a95>";
-        internal const string MarkupColorClose = "</color>";
     }
 
     internal static class SpawnPanel
@@ -412,5 +451,8 @@ internal static class Constants
         internal const string FileWeather = "com.dmnv.perun.weather.json";
 
         internal const string LabelSummary = "Clouds {0:0}% · Fog {1:0}% · Rain {2:0}% · Lightning {3:0}%\nWind {4:0}% from {5} · {6:0} °C · time {7}";
+
+        internal const string GlyphOpenLabel = "▾ ";
+        internal const string GlyphClosedLabel = "▸ ";
     }
 }
