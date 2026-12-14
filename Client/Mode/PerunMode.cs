@@ -338,7 +338,10 @@ internal sealed class PerunMode
 
         if (Plugin.ToggleKey.Value.IsDown() && !PerunHud.InputBlocked)
         {
-            Log($"toggle key: active={Active} controlling={_takeover.Active}");
+            if (Plugin.Verbose.Value)
+            {
+                Log($"toggle key: active={Active} controlling={_takeover.Active}");
+            }
             if (Controlling)
             {
                 StopControl(null);
@@ -781,7 +784,10 @@ internal sealed class PerunMode
             }
             _flyingBack = true;
             _flight.Start(_camera.transform, eyes, Camera.CurrentPose, Time.unscaledTime, ZoomOut);
-            Log($"zoom out from {bot.Profile?.Nickname}");
+            if (Plugin.Verbose.Value)
+            {
+                Log($"zoom out from {bot.Profile?.Nickname}");
+            }
         }
         Notify(failed.Count == 0 ? reason ?? string.Format(LabelBackToAi, bot?.Profile?.Nickname) : string.Format(LabelBackToAiFailed, bot?.Profile?.Nickname, failed.Count));
         Plugin.Log.LogInfo("Control: released");
