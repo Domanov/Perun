@@ -29,8 +29,8 @@ internal sealed class PerunMode
     // A bot woken from standby has its hands animator running again only from the next frames; taking it over at once
     // left its weapon swap stuck halfway.
     private const float WakeDelay = 1f;
-    // The game hides culled objects again as the body moves; a round-robin pass every 0.1 s shows them again without
-    // touching 64 zones every frame.
+    // The game turns its occlusion culling back on as the body moves, so that is switched off every frame; the
+    // round-robin pass that shows culled zones again runs every 0.1 s.
     private const float CullingRefreshInterval = 0.1f;
     private const int CullingRefreshBudget = 64;
 
@@ -711,11 +711,13 @@ internal sealed class PerunMode
 
     private void TickControl()
     {
+        int zoneBudget = 0;
         if (Time.time >= _cullingRefreshAt)
         {
             _cullingRefreshAt = Time.time + CullingRefreshInterval;
-            _culling.Reinforce(CullingRefreshBudget);
+            zoneBudget = CullingRefreshBudget;
         }
+        _culling.Reinforce(zoneBudget);
         Player bot = _takeover.Bot;
         if (bot == null || bot.HealthController == null || !bot.HealthController.IsAlive)
         {
