@@ -98,13 +98,14 @@ internal static partial class SpawnService
     private static async Task WarmAsync((WildSpawnType role, BotDifficulty difficulty) key, int count)
     {
         GameWorld world = _world;
+        CancellationToken raid = RaidScope.Token;
         LoadJob job = new(string.Format(LabelPreparing, Units.SpawnNames.Of(key.role), count), false, count);
         ActiveJobs.Add(job);
         var lease = BeginBusy(key);
         try
         {
             BotCreationData data = await CreateData(key.role, key.difficulty, count, job);
-            if (world != _world || !Book.Owns(lease))
+            if (raid.IsCancellationRequested || world != _world || !Book.Owns(lease))
             {
                 return;
             }
@@ -285,19 +286,25 @@ internal static partial class SpawnService
         GameWorld world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
         if (world != _world)
         {
-            _world = world;
-            Ready.Clear();
-            Book.Reset();
-            RetryAfter.Clear();
-            ActiveJobs.Clear();
-            GroupLeadership.Clear();
-            if (_forcedByUs && _scheduler != null)
-            {
-                _scheduler.SetForceMode(false);
-            }
-            _forcedByUs = false;
-            _scheduler = null;
+            EndRaid(world);
         }
+    }
+
+    public static void EndRaid(GameWorld world)
+    {
+        _world = world;
+        Ready.Clear();
+        Book.Reset();
+        RetryAfter.Clear();
+        ActiveJobs.Clear();
+        GroupLeadership.Clear();
+        // The scheduler may already be destroyed with the old world; the Unity null check covers that.
+        if (_forcedByUs && _scheduler != null)
+        {
+            _scheduler.SetForceMode(false);
+        }
+        _forcedByUs = false;
+        _scheduler = null;
     }
 
     public static bool TrySpawn(WildSpawnType role, BotDifficulty difficulty, int count, Vector3 position, float yaw)

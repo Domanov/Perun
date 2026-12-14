@@ -1,6 +1,8 @@
 using System.Threading;
 using Comfort.Common;
 using EFT;
+using Perun.Client.Arsenal;
+using Perun.Client.Units;
 
 namespace Perun.Client.Mode;
 
@@ -22,5 +24,7 @@ internal static class RaidScope
         _source.Cancel();
         _source.Dispose();
         _source = new CancellationTokenSource();
+        SpawnService.EndRaid(world);
+        ArsenalCrate.Forget();
     }
 }
