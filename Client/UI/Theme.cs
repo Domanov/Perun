@@ -73,6 +73,18 @@ internal static class Theme
         return Factors[index] ??= $"{GlyphTimes}{index / 2f:0.#}";
     }
 
+    public static string SearchField(string text, string controlName, string placeholder, int maxLength)
+    {
+        GUI.SetNextControlName(controlName);
+        text = GUILayout.TextField(text ?? "", maxLength, Search);
+        if (string.IsNullOrEmpty(text) && GUI.GetNameOfFocusedControl() != controlName && Event.current.type == EventType.Repaint)
+        {
+            Rect field = GUILayoutUtility.GetLastRect();
+            GUI.Label(new Rect(field.x + 6f, field.y + 3f, field.width, field.height), placeholder, Small);
+        }
+        return text;
+    }
+
     public static void Ensure()
     {
         if (Panel != null && _panel != null)

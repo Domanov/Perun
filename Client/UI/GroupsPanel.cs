@@ -109,13 +109,7 @@ internal sealed class GroupsPanel
             RefreshStatus();
         }
 
-        GUI.SetNextControlName(ControlSearch);
-        _search = GUILayout.TextField(_search ?? "", 40, Theme.Search);
-        if (string.IsNullOrEmpty(_search) && GUI.GetNameOfFocusedControl() != ControlSearch && Event.current.type == EventType.Repaint)
-        {
-            Rect field = GUILayoutUtility.GetLastRect();
-            GUI.Label(new Rect(field.x + 6f, field.y + 3f, field.width, field.height), LabelSearchGroups, Theme.Small);
-        }
+        _search = Theme.SearchField(_search, ControlSearch, LabelSearchGroups, 40);
 
         _list.Plan(_rows.Count, _scroll);
         _scroll = GUILayout.BeginScrollView(_scroll, false, true, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.ExpandHeight(true));

@@ -443,13 +443,7 @@ internal sealed class ArsenalPanel
             _pendingCategory = category;
         }
 
-        GUI.SetNextControlName(ControlSearch);
-        _search = GUILayout.TextField(_search ?? "", 40, Theme.Search);
-        if (string.IsNullOrEmpty(_search) && GUI.GetNameOfFocusedControl() != ControlSearch && current.type == EventType.Repaint)
-        {
-            Rect field = GUILayoutUtility.GetLastRect();
-            GUI.Label(new Rect(field.x + 6f, field.y + 3f, field.width, field.height), LabelSearchItems, Theme.Small);
-        }
+        _search = Theme.SearchField(_search, ControlSearch, LabelSearchItems, 40);
 
         _list.Plan(_shown.Count, _scroll);
         _scroll = GUILayout.BeginScrollView(_scroll, false, true, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.ExpandHeight(true));

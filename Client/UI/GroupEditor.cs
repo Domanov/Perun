@@ -261,13 +261,7 @@ internal sealed class GroupEditor
             _pendingCategory = category;
         }
 
-        GUI.SetNextControlName(ControlSearch);
-        _search = GUILayout.TextField(_search ?? "", 40, Theme.Search);
-        if (string.IsNullOrEmpty(_search) && GUI.GetNameOfFocusedControl() != ControlSearch && Event.current.type == EventType.Repaint)
-        {
-            Rect field = GUILayoutUtility.GetLastRect();
-            GUI.Label(new Rect(field.x + 6f, field.y + 3f, field.width, field.height), LabelSearchTypes, Theme.Small);
-        }
+        _search = Theme.SearchField(_search, ControlSearch, LabelSearchTypes, 40);
 
         List<WildSpawnType> roles;
         IList<string> names;

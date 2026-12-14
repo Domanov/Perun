@@ -127,13 +127,7 @@ internal sealed class SpawnPanel
             _pendingCategory = category;
         }
 
-        GUI.SetNextControlName(ControlSearch);
-        _search = GUILayout.TextField(_search ?? "", 40, Theme.Search);
-        if (string.IsNullOrEmpty(_search) && GUI.GetNameOfFocusedControl() != ControlSearch && Event.current.type == EventType.Repaint)
-        {
-            Rect field = GUILayoutUtility.GetLastRect();
-            GUI.Label(new Rect(field.x + 6f, field.y + 3f, field.width, field.height), LabelSearchAllUnits, Theme.Small);
-        }
+        _search = Theme.SearchField(_search, ControlSearch, LabelSearchAllUnits, 40);
 
         List<WildSpawnType> roles;
         IList<string> names;
