@@ -29,8 +29,9 @@ internal sealed class PerunMode
     // A bot woken from standby has its hands animator running again only from the next frames; taking it over at once
     // left its weapon swap stuck halfway.
     private const float WakeDelay = 1f;
-    // The game turns its occlusion culling back on as the body moves, so that is switched off every frame; the
-    // round-robin pass that shows culled zones again runs every 0.1 s.
+    // The game turns its occlusion culling back on (as the controlled body moves, and from the RTS camera, whose
+    // baked occlusion data is for street level), so it is switched off every frame; the round-robin pass that shows
+    // culled zones again runs every 0.1 s.
     private const float CullingRefreshInterval = 0.1f;
     private const int CullingRefreshBudget = 64;
 
@@ -389,6 +390,8 @@ internal sealed class PerunMode
             return;
         }
 
+        RefreshCulling();
+
         if (_takeover.Active)
         {
             TickControl();
@@ -709,7 +712,7 @@ internal sealed class PerunMode
     }
 
 
-    private void TickControl()
+    private void RefreshCulling()
     {
         int zoneBudget = 0;
         if (Time.time >= _cullingRefreshAt)
@@ -718,6 +721,10 @@ internal sealed class PerunMode
             zoneBudget = CullingRefreshBudget;
         }
         _culling.Reinforce(zoneBudget);
+    }
+
+    private void TickControl()
+    {
         Player bot = _takeover.Bot;
         if (bot == null || bot.HealthController == null || !bot.HealthController.IsAlive)
         {

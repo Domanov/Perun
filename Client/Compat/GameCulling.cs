@@ -13,6 +13,7 @@ internal sealed class GameCulling
     private readonly List<PerfectCullingCrossSceneGroup> _disabledSceneGroups = new();
     private bool? _occlusion;
     private bool _applied;
+    private bool _reportedReenable;
 
     // The game culls level chunks around your character. From the RTS camera you look at places far from it, so the
     // chunks are shown for the duration of RTS mode and put back as they were when it ends.
@@ -20,6 +21,7 @@ internal sealed class GameCulling
     {
         Restore();
         _applied = true;
+        _reportedReenable = false;
         CameraManager cameraManager = CameraManager.Instance;
         _occlusion = cameraManager._occlusionCullingEnabled;
         cameraManager.SetOcclusionCullingEnabled(false);
@@ -76,9 +78,11 @@ internal sealed class GameCulling
             return;
         }
 
+        bool reenabled = false;
         if (CameraManager.Exist && CameraManager.Instance._occlusionCullingEnabled == true)
         {
             CameraManager.Instance.SetOcclusionCullingEnabled(false);
+            reenabled = true;
         }
 
         for (int i = 0; i < _disabledSceneGroups.Count; i++)
@@ -87,7 +91,13 @@ internal sealed class GameCulling
             if (sceneGroup != null && sceneGroup.enabled)
             {
                 sceneGroup.enabled = false;
+                reenabled = true;
             }
+        }
+        if (reenabled && !_reportedReenable)
+        {
+            _reportedReenable = true;
+            Plugin.Log.LogInfo("Culling: the game turned its culling back on; switched off again");
         }
 
         int count = _allZones.Count;
