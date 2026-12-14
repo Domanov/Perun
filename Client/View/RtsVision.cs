@@ -96,12 +96,13 @@ internal static class RtsVision
 
     private static void SetNight(int mode)
     {
-        _night = mode;
         NightVisionEffect vision = CameraManager.Exist ? CameraManager.Instance.NightVision : null;
         if (vision == null)
         {
+            _night = -1;
             return;
         }
+        _night = mode;
         try
         {
             if (mode >= 0)
@@ -127,12 +128,13 @@ internal static class RtsVision
 
     private static void SetThermal(int mode)
     {
-        _thermal = mode;
         ThermalVision vision = CameraManager.Exist ? CameraManager.Instance.ThermalVision : null;
         if (vision == null)
         {
+            _thermal = -1;
             return;
         }
+        _thermal = mode;
         try
         {
             if (mode >= 0)
