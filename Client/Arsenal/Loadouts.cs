@@ -262,7 +262,10 @@ internal static class Loadouts
             return blocked;
         }
 
-        ArsenalTrace.Log(unit, $"loadout {loadout.Name} start, slots {string.Join(", ", loadout.Slots.Keys)}");
+        if (ArsenalTrace.On)
+        {
+            ArsenalTrace.Log(unit, $"loadout {loadout.Name} start, slots {string.Join(", ", loadout.Slots.Keys)}");
+        }
         Plan plan = Prepare(unit, loadout);
         if (ArsenalTrace.On)
         {
@@ -294,9 +297,15 @@ internal static class Loadouts
             async slot =>
             {
                 progress?.Invoke(string.Format(LabelProgressTakeOff, name, slot));
-                ArsenalTrace.Log(unit, $"step: take off {slot}");
+                if (ArsenalTrace.On)
+                {
+                    ArsenalTrace.Log(unit, $"step: take off {slot}");
+                }
                 (ArsenalResult result, ArsenalOps.Held item) = await ArsenalOps.HoldAsync(unit, slot);
-                ArsenalTrace.Log(unit, $"step: take off {slot} -> {result.Status} {result.Message}");
+                if (ArsenalTrace.On)
+                {
+                    ArsenalTrace.Log(unit, $"step: take off {slot} -> {result.Status} {result.Message}");
+                }
                 if (result.IsOk && item != null)
                 {
                     held[slot] = item;
@@ -306,7 +315,10 @@ internal static class Loadouts
             slot =>
             {
                 progress?.Invoke(string.Format(LabelProgressStep, name, slot));
-                ArsenalTrace.Note(unit, $"step: give {slot}");
+                if (ArsenalTrace.On)
+                {
+                    ArsenalTrace.Note(unit, $"step: give {slot}");
+                }
                 return ArsenalOps.GiveAsync(unit, plan.Gear[slot], slot, false);
             },
             slot => held.TryGetValue(slot, out ArsenalOps.Held original) ? ArsenalOps.Restore(unit, original) : null);
@@ -317,7 +329,10 @@ internal static class Loadouts
             Plugin.Log.LogWarning($"Loadout {loadout.Name} on {name}: stopped, {aborted.Message}");
             ArsenalOps.ReleaseDraws(unit);
             await ArsenalOps.EquipBest(unit);
-            ArsenalTrace.Watch(unit, $"stopped loadout {loadout.Name}");
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Watch(unit, $"stopped loadout {loadout.Name}");
+            }
             return aborted;
         }
         List<string> failures = gear.Failures;
@@ -338,9 +353,15 @@ internal static class Loadouts
         foreach (KeyValuePair<EquipmentSlot, List<ContentItem>> contents in plan.Contents)
         {
             progress?.Invoke(string.Format(LabelProgressStep, name, contents.Key));
-            ArsenalTrace.Note(unit, $"filling {contents.Key} with {contents.Value.Count} item(s)");
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Note(unit, $"filling {contents.Key} with {contents.Value.Count} item(s)");
+            }
             ArsenalResult result = await FillContainer(unit, contents.Key, contents.Value);
-            ArsenalTrace.Note(unit, $"filled {contents.Key}: {result.Status} {result.Message}");
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Note(unit, $"filled {contents.Key}: {result.Status} {result.Message}");
+            }
             rollbackFailed |= result.Status == ArsenalStatus.RollbackFailed;
             if (!result.IsOk && (result.Status == ArsenalStatus.Cancelled || !ArsenalOps.Blocked(unit).IsOk))
             {
@@ -363,8 +384,14 @@ internal static class Loadouts
         ArsenalOps.ReleaseDraws(unit);
         ArsenalOps.RefreshAi(unit);
         await ArsenalOps.EquipBest(unit);
-        ArsenalTrace.Log(unit, $"loadout {loadout.Name} done, {failures.Count} problem(s)");
-        ArsenalTrace.Watch(unit, $"loadout {loadout.Name}");
+        if (ArsenalTrace.On)
+        {
+            ArsenalTrace.Log(unit, $"loadout {loadout.Name} done, {failures.Count} problem(s)");
+        }
+        if (ArsenalTrace.On)
+        {
+            ArsenalTrace.Watch(unit, $"loadout {loadout.Name}");
+        }
 
         foreach (EquipmentSlot slot in plan.Unbuildable)
         {
@@ -414,7 +441,11 @@ internal static class Loadouts
             async content => (await ArsenalOps.HoldContentAsync(unit, content.Item)).result,
             content => ArsenalOps.RestoreContent(unit, held[content.Item], container),
             content => content.Item.ShortName.Localized());
-        List<ContentItem> old = ArsenalOps.ContentsOf(container).Select(item => new ContentItem(item, null, null)).ToList();
+        List<ContentItem> old = new();
+        foreach (Item item in ArsenalOps.ContentsOf(container))
+        {
+            old.Add(new ContentItem(item, null, null));
+        }
         return await ContainerSwap.Run(old, contents, steps);
     }
 
