@@ -31,8 +31,6 @@ internal readonly struct ArsenalResult
 
     public bool IsOk => Status == ArsenalStatus.Ok;
 
-    public bool CanRetry => Status == ArsenalStatus.Busy;
-
     public static ArsenalResult Busy(string message) => new(ArsenalStatus.Busy, message);
 
     public static ArsenalResult Invalid(string message) => new(ArsenalStatus.Invalid, message);

@@ -76,6 +76,21 @@ internal static class Constants
         internal const string DumpOk = "ok";
     }
 
+    internal static class ArsenalTrace
+    {
+        internal const string LabelUnknown = "?";
+        internal const string LabelNone = "none";
+        internal const string LabelNoUnit = "no unit";
+        internal const string LabelNullType = "null";
+        internal const string LabelDash = "-";
+        internal const string LabelNowhere = "nowhere";
+        internal const string LabelNotInInventory = "NOT IN THE UNIT'S INVENTORY";
+        internal const string LabelUnavailable = "unavailable";
+        internal const string LabelOn = "on";
+        internal const string LabelOff = "OFF";
+        internal const string LabelInactive = " inactive";
+    }
+
     internal static class ContainerSwap
     {
         internal const string LabelItemsLeftOut = "{0} item(s) didn't fit and were left out: {1}";

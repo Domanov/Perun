@@ -48,16 +48,17 @@ internal sealed class ContentItem
 
 internal static class Loadouts
 {
-    public static readonly EquipmentSlot[] Covered =
+    private const int LoadoutsMaxSaved = 64;
+
+    private static readonly EquipmentSlot[] Covered =
     {
         EquipmentSlot.Headwear, EquipmentSlot.Earpiece, EquipmentSlot.FaceCover, EquipmentSlot.Eyewear, EquipmentSlot.ArmBand,
         EquipmentSlot.ArmorVest, EquipmentSlot.TacticalVest, EquipmentSlot.Backpack, EquipmentSlot.Scabbard,
         EquipmentSlot.Holster, EquipmentSlot.SecondPrimaryWeapon, EquipmentSlot.FirstPrimaryWeapon
     };
 
-    public static readonly EquipmentSlot[] ContentsOnly = { EquipmentSlot.SecuredContainer };
+    private static readonly EquipmentSlot[] ContentsOnly = { EquipmentSlot.SecuredContainer };
 
-    private const int Limit = 64;
     private static readonly string FilePath = Path.Combine(BepInEx.Paths.ConfigPath, FileLoadouts);
     private static List<SavedLoadout> _saved;
 
@@ -94,8 +95,6 @@ internal static class Loadouts
         }
         return loadout;
     }
-
-    public static Item Instantiate(FlatItem[] items) => Instantiate(items, null);
 
     private static Item Instantiate(FlatItem[] items, List<string> skipped)
     {
@@ -503,7 +502,7 @@ internal static class Loadouts
         }
         Saved.RemoveAll(existing => string.Equals(existing.Name, saved.Name, StringComparison.OrdinalIgnoreCase));
         Saved.Insert(0, saved);
-        while (Saved.Count > Limit)
+        while (Saved.Count > LoadoutsMaxSaved)
         {
             Saved.RemoveAt(Saved.Count - 1);
         }
