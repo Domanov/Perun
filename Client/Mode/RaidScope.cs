@@ -13,6 +13,8 @@ internal static class RaidScope
 
     public static CancellationToken Token => _source.Token;
 
+    public static int Generation { get; private set; }
+
     public static void Tick()
     {
         GameWorld world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
@@ -21,6 +23,7 @@ internal static class RaidScope
             return;
         }
         _world = world;
+        Generation++;
         _source.Cancel();
         _source.Dispose();
         _source = new CancellationTokenSource();
