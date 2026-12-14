@@ -305,11 +305,33 @@ internal sealed class WeatherPanel
         GUILayout.EndHorizontal();
 
         GUI.enabled = weather.Enabled;
-        weather.CloudDensity = Slider(LabelClouds, weather.CloudDensity, -1f, 1f, Theme.Percent(Mathf.RoundToInt((weather.CloudDensity + 1f) * 50f)));
-        weather.Fog = FogSlider(weather.Fog);
-        weather.Rain = Slider(LabelRain, weather.Rain, 0f, 1f, Theme.Percent(Mathf.RoundToInt(weather.Rain * 100f)));
-        weather.LightningThunderProbability = Slider(LabelLightning, weather.LightningThunderProbability, 0f, 1f, Theme.Percent(Mathf.RoundToInt(weather.LightningThunderProbability * 100f)));
-        weather.WindMagnitude = Slider(LabelWind, weather.WindMagnitude, 0f, 1f, Theme.Percent(Mathf.RoundToInt(weather.WindMagnitude * 100f)));
+        // Written back only when a slider moved: writing every pass would round the game's values (fog, temperature)
+        // and overwrite weather another mod set while the override is off.
+        float value = weather.CloudDensity;
+        if (Slider(LabelClouds, ref value, -1f, 1f, Theme.Percent(Mathf.RoundToInt((value + 1f) * 50f))))
+        {
+            weather.CloudDensity = value;
+        }
+        value = weather.Fog;
+        if (FogSlider(ref value))
+        {
+            weather.Fog = value;
+        }
+        value = weather.Rain;
+        if (Slider(LabelRain, ref value, 0f, 1f, Theme.Percent(Mathf.RoundToInt(value * 100f))))
+        {
+            weather.Rain = value;
+        }
+        value = weather.LightningThunderProbability;
+        if (Slider(LabelLightning, ref value, 0f, 1f, Theme.Percent(Mathf.RoundToInt(value * 100f))))
+        {
+            weather.LightningThunderProbability = value;
+        }
+        value = weather.WindMagnitude;
+        if (Slider(LabelWind, ref value, 0f, 1f, Theme.Percent(Mathf.RoundToInt(value * 100f))))
+        {
+            weather.WindMagnitude = value;
+        }
 
         GUILayout.BeginHorizontal();
         GUILayout.Label(LabelFrom, Theme.Label, GUILayout.Width(66f));
@@ -321,25 +343,42 @@ internal sealed class WeatherPanel
         }
         GUILayout.EndHorizontal();
 
-        weather.Temperature = Mathf.Round(Slider(LabelTemp, weather.Temperature, -30f, 40f, Theme.Celsius(weather.Temperature)));
+        value = weather.Temperature;
+        if (Slider(LabelTemp, ref value, -30f, 40f, Theme.Celsius(value)))
+        {
+            weather.Temperature = Mathf.Round(value);
+        }
         GUI.enabled = true;
     }
 
-    private static float Slider(string label, float value, float min, float max, string shown)
+    private static bool Slider(string label, ref float value, float min, float max, string shown)
     {
         GUILayout.BeginHorizontal();
         GUILayout.Label(label, Theme.Label, GUILayout.Width(66f));
+        // GUI.changed, not a value compare: the slider clamps, so a game value outside its range would read as moved.
+        bool before = GUI.changed;
+        GUI.changed = false;
         float result = GUILayout.HorizontalSlider(value, min, max);
+        bool moved = GUI.changed;
+        GUI.changed |= before;
         GUILayout.Label(shown, Theme.Label, GUILayout.Width(52f));
         GUILayout.EndHorizontal();
-        return result;
+        if (moved)
+        {
+            value = result;
+        }
+        return moved;
     }
 
-    private static float FogSlider(float fog)
+    private static bool FogSlider(ref float fog)
     {
         float amount = Mathf.Sqrt(Mathf.Clamp01((fog - 0.001f) / 0.254f));
-        amount = Slider(LabelFog, amount, 0f, 1f, Theme.Percent(Mathf.RoundToInt(amount * 100f)));
-        return 0.001f + amount * amount * 0.254f;
+        if (!Slider(LabelFog, ref amount, 0f, 1f, Theme.Percent(Mathf.RoundToInt(amount * 100f))))
+        {
+            return false;
+        }
+        fog = 0.001f + amount * amount * 0.254f;
+        return true;
     }
 
     private static void Preset(WeatherController controller, WeatherDebug weather, float clouds, float fog, float rain, float lightning, float wind)
