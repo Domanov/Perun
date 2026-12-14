@@ -504,20 +504,22 @@ internal static class Loadouts
     private static void Load()
     {
         _saved = new List<SavedLoadout>();
+        if (!File.Exists(FilePath))
+        {
+            return;
+        }
         try
         {
-            if (File.Exists(FilePath))
+            List<SavedLoadout> loaded = JsonConvert.DeserializeObject<List<SavedLoadout>>(File.ReadAllText(FilePath), EFT.EftJsonConverters.Converters);
+            if (loaded != null)
             {
-                List<SavedLoadout> loaded = JsonConvert.DeserializeObject<List<SavedLoadout>>(File.ReadAllText(FilePath), EFT.EftJsonConverters.Converters);
-                if (loaded != null)
-                {
-                    _saved.AddRange(loaded);
-                }
+                _saved.AddRange(loaded);
             }
         }
         catch (Exception ex)
         {
             Plugin.Log.LogWarning($"Saved loadouts could not be read: {ex.Message}");
+            SavedFile.SetAside(FilePath);
         }
     }
 
@@ -525,7 +527,7 @@ internal static class Loadouts
     {
         try
         {
-            File.WriteAllText(FilePath, JsonConvert.SerializeObject(_saved, Formatting.Indented, EFT.EftJsonConverters.Converters));
+            SavedFile.Write(FilePath, JsonConvert.SerializeObject(_saved, Formatting.Indented, EFT.EftJsonConverters.Converters));
         }
         catch (Exception ex)
         {
