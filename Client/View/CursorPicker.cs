@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
+using Perun.Client.UI;
 using UnityEngine;
 using UnityEngine.AI;
-using static Perun.Client.View.Constants.CursorPicker;
+using static Perun.Client.View.Constants.Layers;
 
 namespace Perun.Client.View;
 
@@ -84,7 +85,7 @@ internal sealed class CursorPicker
         Vector2 cursor = new(mouse.x, Screen.height - mouse.y);
         UpdateGround(camera, mouse);
 
-        bool overUi = Perun.Client.UI.PerunHud.PointerBlocked;
+        bool overUi = PerunHud.PointerBlocked;
         bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
         bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
 

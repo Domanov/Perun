@@ -1,7 +1,8 @@
 using System;
+using Perun.Client.UI;
 using UnityEngine;
 using UnityEngine.AI;
-using static Perun.Client.View.Constants.RtsCamera;
+using static Perun.Client.View.Constants.Layers;
 
 namespace Perun.Client.View;
 
@@ -11,6 +12,7 @@ internal sealed class RtsCamera
     private const float MaxPitch = 88f;
     private const float FloorStep = 3f;
     private const float MaxHeightSpeed = 8f;
+    private const float MaxInputStep = 0.3f;
 
     private Camera _camera;
     private Vector3 _pivot;
@@ -35,8 +37,6 @@ internal sealed class RtsCamera
 
     // Gets the wheel first; returning true keeps it from zooming or tilting.
     public Func<float, bool> WheelHandler { get; set; }
-
-    private const float MaxInputStep = 0.3f;
 
     public EFT.Player Following { get; private set; }
 
@@ -98,7 +98,7 @@ internal sealed class RtsCamera
         Vector3 forward = heading * Vector3.forward;
         Vector3 right = heading * Vector3.right;
 
-        bool keys = !Perun.Client.UI.PerunHud.InputBlocked;
+        bool keys = !PerunHud.InputBlocked;
         Vector2 move = Vector2.zero;
         if (keys)
         {
@@ -147,7 +147,7 @@ internal sealed class RtsCamera
         _targetYaw += rotate * 90f * Plugin.RotateSpeed.Value * dt;
 
         Vector3 mousePosition = Input.mousePosition;
-        bool overUi = Perun.Client.UI.PerunHud.PointerBlocked;
+        bool overUi = PerunHud.PointerBlocked;
         if (Input.GetMouseButtonDown(2) && !overUi)
         {
             _dragging = true;

@@ -2,14 +2,7 @@ namespace Perun.Client.View;
 
 internal static class Constants
 {
-    internal static class CursorPicker
-    {
-        internal const string LayerTerrain = "Terrain";
-        internal const string LayerHighPolyCollider = "HighPolyCollider";
-        internal const string LayerLowPolyCollider = "LowPolyCollider";
-    }
-
-    internal static class RtsCamera
+    internal static class Layers
     {
         internal const string LayerTerrain = "Terrain";
         internal const string LayerHighPolyCollider = "HighPolyCollider";

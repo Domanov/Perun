@@ -19,6 +19,20 @@ namespace Perun.Client.Mode;
 internal sealed class PerunMode
 {
     private const float GraceSeconds = 1.5f;
+    private const float FinalApproach = 0.12f;
+    private const float DotRadius = 14f;
+    private const float KillSelfConfirmSeconds = 3f;
+    // The camera waits for the arms just behind the bot's head and ends the zoom a hand's width in front of its face,
+    // so it never sits inside the head or helmet model, which would show their insides.
+    private const float FaceOffset = 0.15f;
+    private const float ZoomOut = 1.5f;
+    // A bot woken from standby has its hands animator running again only from the next frames; taking it over at once
+    // left its weapon swap stuck halfway.
+    private const float WakeDelay = 1f;
+    // The game hides culled objects again as the body moves; a round-robin pass every 0.1 s shows them again without
+    // touching 64 zones every frame.
+    private const float CullingRefreshInterval = 0.1f;
+    private const int CullingRefreshBudget = 64;
 
     public static bool OwnsCamera { get; private set; }
 
@@ -63,7 +77,6 @@ internal sealed class PerunMode
     private bool _flyingBack;
     private Player _finishWhenArrived;
     private bool _finalApproach;
-    private const float FinalApproach = 0.12f;
     private float _settleUntil;
     private float _settleFrom;
     private readonly (KeyCode key, bool needsCtrl, Action<bool> action)[] _hotkeys;
@@ -168,8 +181,6 @@ internal sealed class PerunMode
 
     public bool WatchingDead => Active && _dead;
 
-    private const float DotRadius = 14f;
-    private const float KillSelfConfirmSeconds = 3f;
     private bool _dead;
     private float _killSelfUntil;
     private bool _killSelfRequested;
@@ -484,7 +495,7 @@ internal sealed class PerunMode
         }
 
         Player bot = Picker.Selected;
-        if (Compat.OrbitCompat.IsAsleep(bot))
+        if (OrbitCompat.IsAsleep(bot))
         {
             FlyTo(bot);
             Notify(string.Format(LabelOrbitAsleep, bot.Profile?.Nickname));
@@ -497,7 +508,7 @@ internal sealed class PerunMode
         }
         if (loadArms)
         {
-            System.Threading.Tasks.Task load = null;
+            Task load = null;
             try
             {
                 load = ControlHands.Prepare(bot);
@@ -544,10 +555,6 @@ internal sealed class PerunMode
         return new Pose(bot.PlayerBones.Head.position + look * FaceOffset, Quaternion.LookRotation(look));
     }
 
-    // The camera waits for the arms just behind the bot's head and ends the zoom a hand's width in front of its face,
-    // so it never sits inside the head or helmet model, which would show their insides.
-    private const float FaceOffset = 0.15f;
-    private const float ZoomOut = 1.5f;
 
     private static Pose ShoulderPose(Player bot)
     {
@@ -597,9 +604,6 @@ internal sealed class PerunMode
         }
     }
 
-    // A bot woken from standby has its hands animator running again only from the next frames; taking it over at once
-    // left its weapon swap stuck halfway.
-    private const float WakeDelay = 1f;
 
     private static bool Settled(Player bot)
     {
@@ -704,10 +708,6 @@ internal sealed class PerunMode
         }
     }
 
-    // The game hides culled objects again as the body moves; a round-robin pass every 0.1 s shows them again without
-    // touching 64 zones every frame.
-    private const float CullingRefreshInterval = 0.1f;
-    private const int CullingRefreshBudget = 64;
 
     private void TickControl()
     {
