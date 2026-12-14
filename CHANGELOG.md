@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- New EVENTS tab with a mortar strike: arm it, click the map and the game's own artillery shells a square of the chosen size (area, rounds, shells per round, warning delay). A square on the map shows the area. Works on maps with artillery (all but Factory, Labs and Labyrinth), host only; bots take cover by themselves and Fika players see and hear the shells. The world pause also pauses the shelling.
 - Teleporting bots works while the world is paused. The pause kept putting each bot back where it froze.
 - While the world is paused you can take control of a bot or return to your own body and move; everything else stays frozen. Leaving RTS mode no longer resumes the world.
 - Teleport places the selection like a group: drag to turn it, Ctrl+wheel to spread it, with a preview of where each unit lands. The units face the chosen way. Alt+right-click teleports and teleports from a game master on a headless host keep the old ring with no facing.

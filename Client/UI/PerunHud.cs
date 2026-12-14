@@ -17,7 +17,8 @@ internal enum AssetTab
 {
     Units,
     Environment,
-    Arsenal
+    Arsenal,
+    Events
 }
 
 // Too large for one class (top bar, dock, selection card, entity list, help, messages). Splitting it
@@ -35,6 +36,8 @@ internal sealed class PerunHud
     private const float CardHeight = 176f;
     private const int MaxJobsShown = 3;
     private const float JobHeight = 44f;
+    private const int StrikeAreaDotsPerEdge = 12;
+    private static readonly Color StrikeAreaColor = new(1f, 0.35f, 0.2f, 0.9f);
     private const float EditorWidth = 640f;
     private const float EditorMinWidth = 480f;
     private static readonly string[] Spinner = { "◐", "◓", "◑", "◒" };
@@ -64,6 +67,7 @@ internal sealed class PerunHud
     private readonly SpawnPanel _spawn = new();
     private readonly EntityPanel _entities = new();
     private readonly ArsenalPanel _arsenal = new();
+    private readonly EventsPanel _events = new();
     private readonly List<Rect> _uiRects = new();
 
     private static readonly HashSet<string> TextControls = new()
@@ -143,6 +147,8 @@ internal sealed class PerunHud
 
     public SpawnPanel Spawn => _spawn;
 
+    public EventsPanel Events => _events;
+
     public static bool MouseOverUi { get; private set; }
 
     public static bool Typing { get; private set; }
@@ -179,6 +185,7 @@ internal sealed class PerunHud
             _tab = tab;
         }
         _spawn.Visible = _dockOpen && _tab == AssetTab.Units;
+        _events.Visible = _dockOpen && _tab == AssetTab.Events;
     }
 
     public void Draw()
@@ -294,9 +301,11 @@ internal sealed class PerunHud
             _pendingClose = false;
             _dockOpen = false;
             _spawn.Visible = false;
+            _events.Visible = false;
         }
         _cardShown = _mode.Picker.Selection.Count > 0;
         _spawn.Visible = _dockOpen && _tab == AssetTab.Units;
+        _events.Visible = _dockOpen && _tab == AssetTab.Events;
         _spawn.BadgeTarget = _mode.Picker.Selected;
         _spawn.Editor.ApplyPending();
         // Decided once per frame: the dock switches its own sub-tab later in this Layout pass.
@@ -486,6 +495,7 @@ internal sealed class PerunHud
         bool units = _dockOpen && _tab == AssetTab.Units;
         bool environment = _dockOpen && _tab == AssetTab.Environment;
         bool arsenal = _dockOpen && _tab == AssetTab.Arsenal;
+        bool events = _dockOpen && _tab == AssetTab.Events;
         if (GUILayout.Toggle(units, ChipUnits, Theme.Tab) != units)
         {
             _pendingTab = (int)AssetTab.Units;
@@ -497,6 +507,10 @@ internal sealed class PerunHud
         if (GUILayout.Toggle(arsenal, ChipArsenal, Theme.Tab) != arsenal)
         {
             _pendingTab = (int)AssetTab.Arsenal;
+        }
+        if (GUILayout.Toggle(events, ChipEvents, Theme.Tab) != events)
+        {
+            _pendingTab = (int)AssetTab.Events;
         }
         if (_dockOpen && GUILayout.Button("✕", Theme.Button, GUILayout.Width(28f)))
         {
@@ -514,6 +528,10 @@ internal sealed class PerunHud
             else if (_tab == AssetTab.Arsenal)
             {
                 _arsenal.DrawContent(_mode.Picker.Selection, _spawn.Chosen, _spawn.RoleName);
+            }
+            else if (_tab == AssetTab.Events)
+            {
+                _events.DrawContent();
             }
             else
             {
@@ -723,6 +741,11 @@ internal sealed class PerunHud
             GUI.Label(new Rect(cursorPosition.x + 14f, Screen.height - cursorPosition.y - 8f, 300f, 22f), ghost, _label2);
         }
 
+        if (_events.Armed && !MouseOverUi && picker.HasNavPoint)
+        {
+            DrawStrikeArea(camera, picker.NavPoint, _events.Area);
+        }
+
         if (_mode.TeleportArmed)
         {
             if (!MouseOverUi && (picker.HasNavPoint || picker.Turning))
@@ -806,6 +829,38 @@ internal sealed class PerunHud
         DrawWedge(camera, picker, _teleportColors, false);
     }
 
+    // The game lays the strike grid as an axis-aligned square around the point (zone Rotate is set to 0).
+    private void DrawStrikeArea(Camera camera, Vector3 center, float side)
+    {
+        _dot ??= Dot(32);
+        float half = side / 2f;
+        Color previous = GUI.color;
+        GUI.color = StrikeAreaColor;
+        for (int edge = 0; edge < 4; edge++)
+        {
+            for (int i = 0; i < StrikeAreaDotsPerEdge; i++)
+            {
+                float t = -half + side * i / StrikeAreaDotsPerEdge;
+                Vector3 offset = edge switch
+                {
+                    0 => new Vector3(t, 0f, -half),
+                    1 => new Vector3(half, 0f, t),
+                    2 => new Vector3(-t, 0f, half),
+                    _ => new Vector3(-half, 0f, -t)
+                };
+                if (CursorPicker.ToScreen(camera, center + offset, out Vector2 screen))
+                {
+                    GUI.DrawTexture(new Rect(screen.x - 3f, screen.y - 3f, 6f, 6f), _dot);
+                }
+            }
+        }
+        if (CursorPicker.ToScreen(camera, center, out Vector2 middle))
+        {
+            GUI.DrawTexture(new Rect(middle.x - 5f, middle.y - 5f, 10f, 10f), _dot);
+        }
+        GUI.color = previous;
+    }
+
     private void DrawWedge(Camera camera, CursorPicker picker, List<Color> colors, bool crown)
     {
         _dot ??= Dot(32);
@@ -881,7 +936,9 @@ internal sealed class PerunHud
                 ? LabelPlacingClickThe
                 : _mode.TeleportArmed
                     ? LabelPlacingTeleport
-                    : _hint;
+                    : _events.Armed
+                        ? LabelPlacingMortar
+                        : _hint;
 
         b.Clear();
         if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance.GameDateTime != null)

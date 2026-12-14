@@ -72,6 +72,9 @@ internal static class Constants
         internal const string LabelOrdered = "{0} unit(s): {1}{2}";
         internal const string LabelReturnUnchanged = "Return point unchanged";
         internal const string LabelTeleportCancelled = "Teleport cancelled";
+        internal const string LabelMortarCalled = "Mortar strike called";
+        internal const string LabelMortarFailed = "Mortar strike failed, see the log";
+        internal const string LabelMortarCancelled = "Mortar strike cancelled";
         internal const string LabelNoLivingCharacter = "Perun: no living character";
         internal const string LabelHostOnly = "Perun is for the Fika host only (with a headless host: set the game master password in F12)";
         internal const string LabelBridgeMissing = "Perun.Fika.dll is missing, so Perun can't reach the host";

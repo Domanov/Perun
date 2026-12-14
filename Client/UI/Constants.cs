@@ -211,6 +211,7 @@ internal static class Constants
         internal const string ChipUnits = "UNITS  (B)";
         internal const string ChipEnvironment = "ENV  (T)";
         internal const string ChipArsenal = "ARSENAL  (I)";
+        internal const string ChipEvents = "EVENTS";
         internal const string ChipCloseHelp = "Close  (F1)";
 
         internal const string LabelHelpHint = "<color=#7f8a95>F1 help · H hide · {0} return</color>";
@@ -237,6 +238,7 @@ internal static class Constants
         internal const string LabelLockRelease = " · L or WASD releases</color>";
         internal const string LabelPlacingGroupClick = "<color=#ffc847>Placing group: click · drag to turn · Ctrl+wheel spread · RMB cancels</color>";
         internal const string LabelPlacingClickThe = "<color=#ffc847>Placing: click the map · drag to turn · RMB cancels</color>";
+        internal const string LabelPlacingMortar = "<color=#ffc847>Mortar strike: click the map · RMB cancels</color>";
         internal const string LabelPlacingTeleport = "<color=#ffc847>Teleporting: click the map · drag to turn · Ctrl+wheel spread · RMB cancels</color>";
         internal const string LabelTimeHeader = "<color=#7f8a95>TIME</color>  ";
         internal const string LabelUnitsHeader = "<color=#7f8a95>UNITS</color>  ";
@@ -404,5 +406,21 @@ internal static class Constants
         internal const string FileWeather = "com.dmnv.perun.weather.json";
 
         internal const string LabelSummary = "Clouds {0:0}% · Fog {1:0}% · Rain {2:0}% · Lightning {3:0}%\nWind {4:0}% from {5} · {6:0} °C · time {7}";
+    }
+
+    internal static class EventsPanel
+    {
+        internal const string LabelMortarStrike = "MORTAR STRIKE";
+        internal const string ChipMortar = "Call a strike";
+        internal const string ChipMortarArmed = "Click the map to strike";
+        internal const string LabelMortarHostOnly = "<color=#7f8a95>Only the host can call strikes.</color>";
+        internal const string LabelMortarNoMap = "<color=#7f8a95>This map has no artillery (Factory, Labs, Labyrinth).</color>";
+        internal const string LabelArea = "Area";
+        internal const string LabelRounds = "Rounds";
+        internal const string LabelShells = "Shells per round";
+        internal const string LabelDelay = "Warning delay";
+        internal const string FormatMeters = "{0:0} m";
+        internal const string FormatCount = "{0:0}";
+        internal const string FormatSeconds = "{0:0} s";
     }
 }
