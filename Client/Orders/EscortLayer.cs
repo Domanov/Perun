@@ -64,6 +64,7 @@ public class PerunEscortLogic : CustomLogic
     private const float StuckSeconds = 3f;
     private const int MaxRepaths = 4;
     private const float EyeHeight = 1.4f;
+    private const float FollowReplan = 6f;
 
     private MoveOrder _order;
     private Vector3 _destination;
@@ -99,7 +100,7 @@ public class PerunEscortLogic : CustomLogic
             return;
         }
 
-        if (!_planned || order != _order)
+        if (!_planned || order != _order || LegChanged(order))
         {
             _order = order;
             Plan(leader, order.Destination);
@@ -132,6 +133,13 @@ public class PerunEscortLogic : CustomLogic
         BotOwner.SetTargetMoveSpeed(ahead ? SlowSpeed : 1f);
         BotOwner.Mover.Sprint(!ahead && (order.Run || order.Forced || behind));
         BotOwner.Steering.LookToMovingDirection();
+    }
+
+    // A patrol keeps one order across legs, and a followed leader's destination drifts; replan on a new leg or a long drift.
+    private bool LegChanged(MoveOrder order)
+    {
+        float shift = Flat(order.Destination - _destination);
+        return order.Route != null ? shift > Arrive : order.Follow != null && shift > FollowReplan;
     }
 
     private void Plan(BotOwner leader, Vector3 destination)
