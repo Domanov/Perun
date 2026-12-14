@@ -19,7 +19,9 @@ internal static partial class SpawnService
 {
     private const float LoadingSpeed = 3f;
 
-    private const float GroupSpacing = 1.3f;
+    private const float SnapRadius = 1.5f;
+
+    private const float RetryDelay = 20f;
 
     public static int Pending { get; private set; }
     public static string LastResult { get; private set; } = "";
@@ -112,7 +114,7 @@ internal static partial class SpawnService
 
             if (data == null || data.Count < count)
             {
-                RetryAfter[key] = Time.time + 20f;
+                RetryAfter[key] = Time.time + RetryDelay;
             }
 
             if (data == null || data.Count == 0)
@@ -200,8 +202,9 @@ internal static partial class SpawnService
                 job.Enter(LoadStage.Server);
                 return await BotCreationData.Create(profileData, spawner._botCreator, count, spawner);
             }
-            catch (NullReferenceException)
+            catch (NullReferenceException ex)
             {
+                Plugin.Log.LogWarning($"Profiles {role}: couldn't create the bot data: {ex.Message}");
                 return null;
             }
         }
@@ -548,8 +551,8 @@ internal static partial class SpawnService
             return center;
         }
 
-        Vector3 candidate = center + Formation.Offset(index, GroupSpacing);
-        return NavMesh.SamplePosition(candidate, out NavMeshHit hit, 1.5f, NavMesh.AllAreas) ? hit.position : center;
+        Vector3 candidate = center + Formation.Offset(index, DefaultGroupSpacing);
+        return NavMesh.SamplePosition(candidate, out NavMeshHit hit, SnapRadius, NavMesh.AllAreas) ? hit.position : center;
     }
 
     private static int NearestCorePoint(BotsController controller, Vector3 position)

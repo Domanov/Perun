@@ -10,7 +10,7 @@ internal sealed class RaidBook<TKey> where TKey : notnull
     private readonly HashSet<TKey> _warming = new();
     private int _busy;
 
-    public int Generation { get; private set; }
+    private int Generation { get; set; }
 
     public bool Busy => _busy > 0;
 
@@ -37,12 +37,12 @@ internal sealed class RaidBook<TKey> where TKey : notnull
 
     public bool End(Lease lease)
     {
-        if (!Owns(lease))
+        bool owned = Owns(lease);
+        lease.Ended = true;
+        if (!owned)
         {
-            lease.Ended = true;
             return false;
         }
-        lease.Ended = true;
         _busy--;
         if (lease.Warms)
         {

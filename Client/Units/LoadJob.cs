@@ -6,11 +6,10 @@ namespace Perun.Client.Units;
 
 internal enum LoadStage
 {
-    Waiting,
-    Server,
-    Gear,
-    Creating,
-    Done
+    Waiting = 0,
+    Server = 1,
+    Gear = 2,
+    Creating = 3
 }
 
 internal sealed class LoadJob : IProgress<InitLevelProgress>, IJobView
@@ -42,7 +41,6 @@ internal sealed class LoadJob : IProgress<InitLevelProgress>, IJobView
         {
             LoadStage.Gear => 0f,
             LoadStage.Creating => Total > 0 ? (float)Created / Total : 0f,
-            LoadStage.Done => 1f,
             _ => -1f
         };
     }

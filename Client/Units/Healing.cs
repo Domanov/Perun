@@ -8,6 +8,8 @@ namespace Perun.Client.Units;
 
 internal static class Healing
 {
+    private const int HealDelayMs = 1500;
+
     private static readonly EBodyPart[] Parts =
     {
         EBodyPart.Head, EBodyPart.Chest, EBodyPart.Stomach, EBodyPart.LeftArm, EBodyPart.RightArm, EBodyPart.LeftLeg, EBodyPart.RightLeg
@@ -65,7 +67,7 @@ internal static class Healing
     {
         try
         {
-            await Task.Delay(1500, Mode.RaidScope.Token);
+            await Task.Delay(HealDelayMs, Mode.RaidScope.Token);
             RefreshBody(player);
         }
         catch (OperationCanceledException)

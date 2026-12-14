@@ -13,6 +13,9 @@ namespace Perun.Client.Units;
 
 internal static class Teleporting
 {
+    private const float SnapRadius = 2f;
+    private const float SlotLift = 0.1f;
+
     private static readonly FieldInfo LinkedFromField = Mode.Reflect.Field(Mode.Feature.TeleportHold, typeof(BotMover), FieldPrevSuccessLinkedFrom);
     private static readonly List<Player> Buffer = new();
 
@@ -40,7 +43,7 @@ internal static class Teleporting
         for (int i = 0; i < Buffer.Count; i++)
         {
             Player unit = Buffer[i];
-            Vector3 slot = (yaw == null ? OrderService.Slot(point, i) : WedgeSlot(point, i, spacing, heading)) + Vector3.up * 0.1f;
+            Vector3 slot = (yaw == null ? OrderService.Slot(point, i) : WedgeSlot(point, i, spacing, heading)) + Vector3.up * SlotLift;
             if (unit.IsAI || unit.IsYourPlayer)
             {
                 if (Place(unit, slot))
@@ -69,7 +72,7 @@ internal static class Teleporting
             return point;
         }
         Vector3 candidate = point + Formation.Wedge(index, spacing, heading);
-        return NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, NavMesh.AllAreas) ? hit.position : point;
+        return NavMesh.SamplePosition(candidate, out NavMeshHit hit, SnapRadius, NavMesh.AllAreas) ? hit.position : point;
     }
 
     // A bot's steering turns its body toward its look target every frame, so the target has to point the same way.

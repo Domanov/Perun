@@ -269,7 +269,7 @@ internal static partial class SpawnService
             return point;
         }
         Vector3 candidate = point + Formation.Wedge(index, spacing, heading);
-        return NavMesh.SamplePosition(candidate, out NavMeshHit hit, 1.5f, NavMesh.AllAreas) ? hit.position : point;
+        return NavMesh.SamplePosition(candidate, out NavMeshHit hit, SnapRadius, NavMesh.AllAreas) ? hit.position : point;
     }
 
     // A bot taken out of its group in the link view gets a group of its own, set up like a fresh spawn's.
