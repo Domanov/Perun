@@ -25,6 +25,7 @@ internal sealed class FikaBridge : IGameMasterLink
     private const int MaxHelloAttempts = 10;
     private const float WeatherSendInterval = 0.1f;
     private const float StatusInterval = 0.25f;
+    private const float StatusHeartbeat = 1f;
     private const int MaxPasswordFailures = 5;
     private const float LockoutSeconds = 60f;
 
@@ -40,6 +41,10 @@ internal sealed class FikaBridge : IGameMasterLink
     private float _nextHelloAt;
     private float _nextWeatherAt;
     private float _nextStatusAt;
+    private float _lastStatusSentAt;
+    private bool _statusSent;
+    private PerunStatus _status = new();
+    private PerunStatus _sentStatus = new();
     private PerunWeather? _sentWeather;
     private PerunWeather? _pendingWeather;
     private PerunTimePacket? _pendingTime;
@@ -720,6 +725,7 @@ internal sealed class FikaBridge : IGameMasterLink
         Plugin.Log.LogInfo($"{PerunHost.NameOf(_gameMasterId)} is no longer the game master ({reason})");
         _gameMaster = null;
         _gameMasterId = null;
+        _statusSent = false;
         PerunHost.Unprotect();
     }
 
@@ -730,9 +736,19 @@ internal sealed class FikaBridge : IGameMasterLink
             return;
         }
 
+        bool forced = _nextStatusAt == 0f;
         _nextStatusAt = now + StatusInterval;
-        PerunStatusPacket packet = new() { Status = PerunHost.BuildStatus() };
+        PerunHost.BuildStatus(_status);
+        if (!forced && _statusSent && now - _lastStatusSentAt < StatusHeartbeat && _status.SameAs(_sentStatus))
+        {
+            return;
+        }
+
+        PerunStatusPacket packet = new() { Status = _status };
         SendTo(_gameMaster, ref packet);
+        _lastStatusSentAt = now;
+        _statusSent = true;
+        (_status, _sentStatus) = (_sentStatus, _status);
     }
 
     private void SendTimeRequest(DateTime time, float speed)
@@ -956,6 +972,7 @@ internal sealed class FikaBridge : IGameMasterLink
         _nextHelloAt = 0f;
         _nextWeatherAt = 0f;
         _nextStatusAt = 0f;
+        _statusSent = false;
         _sentWeather = null;
         _pendingWeather = null;
         _pendingTime = null;
