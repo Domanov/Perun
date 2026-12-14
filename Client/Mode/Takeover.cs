@@ -65,8 +65,8 @@ internal sealed class Takeover
         }
     }
 
-    // Verbose only: hands the bot gets while you play it (a weapon taken from a body, a melee swap) are watched like
-    // the arsenal's, since a broken weapon setup shows up as spinning arms.
+    // Hands the bot gets while you play it (a weapon taken from a body, a melee swap) go to the arsenal's trace,
+    // which logs only in verbose mode, since a broken weapon setup shows up as spinning arms.
     private void TraceHands()
     {
         object hands = _bot != null ? _bot.HandsController : null;

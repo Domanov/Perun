@@ -188,6 +188,7 @@ internal static class SainCompat
     private static FieldInfo _dontUnstuckField;
     private static FieldInfo _unstuckCoroutineField;
     private static bool _unstuckResolved;
+    private static bool _warnedUnstuckRead;
 
     public static bool SuspendUnstuck(object component)
     {
@@ -258,8 +259,13 @@ internal static class SainCompat
         {
             return _stuckProperty?.GetValue(component);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            if (!_warnedUnstuckRead)
+            {
+                _warnedUnstuckRead = true;
+                Plugin.Log.LogWarning($"SAIN: reading the unstuck state failed, the bot isn't checked for it: {ex.Message}");
+            }
             return null;
         }
     }

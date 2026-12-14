@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Reflection;
 using EFT;
 using HarmonyLib;
@@ -77,6 +80,8 @@ public class PossessedInputScopePatch : ModulePatch
 
 public class PossessedRotatePatch : ModulePatch
 {
+    private const int MaxTraceLength = 700;
+
     private static int _logged;
 
     protected override MethodBase GetTargetMethod() =>
@@ -93,8 +98,8 @@ public class PossessedRotatePatch : ModulePatch
         if (_logged < 3)
         {
             _logged++;
-            string trace = new System.Diagnostics.StackTrace(1, false).ToString();
-            Plugin.Log.LogWarning($"Control: blocked a turn of {__instance.Profile?.Nickname} that didn't come from you\n{(trace.Length > 700 ? trace.Substring(0, 700) : trace)}");
+            string trace = new StackTrace(1, false).ToString();
+            Plugin.Log.LogWarning($"Control: blocked a turn of {__instance.Profile?.Nickname} that didn't come from you\n{(trace.Length > MaxTraceLength ? trace.Substring(0, MaxTraceLength) : trace)}");
         }
         return false;
     }
@@ -102,7 +107,9 @@ public class PossessedRotatePatch : ModulePatch
 
 internal static class PossessedGuard
 {
-    private static readonly System.Collections.Generic.HashSet<string> Logged = new();
+    private const int MaxFrames = 16;
+
+    private static readonly HashSet<(string, Type)> Logged = new();
 
     public static bool AllowHands(Player.FirearmController hands, string action)
     {
@@ -124,20 +131,20 @@ internal static class PossessedGuard
         // Walking the stack on a hot path is normally avoided. It stays because AI commands reach the
         // controlled body from many places (BotOwner, BigBrain layers, SAIN, aiming), and a flag set in
         // each of those entry points could not be verified outside the game. Bounded to one body and 16 frames.
-        System.Diagnostics.StackTrace stack = new(2, false);
-        int frames = System.Math.Min(stack.FrameCount, 16);
+        StackTrace stack = new(2, false);
+        int frames = Math.Min(stack.FrameCount, MaxFrames);
         for (int i = 0; i < frames; i++)
         {
-            System.Type type = stack.GetFrame(i)?.GetMethod()?.DeclaringType;
+            Type type = stack.GetFrame(i)?.GetMethod()?.DeclaringType;
             if (type == null)
             {
                 continue;
             }
             string space = type.Namespace ?? "";
             string name = type.Name;
-            if (space.StartsWith(MatchSain) || space.StartsWith(MatchBigBrain) || space.StartsWith(MatchOrbit) || name.StartsWith(MatchBot) || name.StartsWith(MatchAiCore) || name.StartsWith(MatchAiming) || name == MatchStandartBotBrain)
+            if (space.StartsWith(MatchSain, StringComparison.Ordinal) || space.StartsWith(MatchBigBrain, StringComparison.Ordinal) || space.StartsWith(MatchOrbit, StringComparison.Ordinal) || name.StartsWith(MatchBot, StringComparison.Ordinal) || name.StartsWith(MatchAiCore, StringComparison.Ordinal) || name.StartsWith(MatchAiming, StringComparison.Ordinal) || name == MatchStandartBotBrain)
             {
-                if (Logged.Add(action + type.FullName))
+                if (Logged.Add((action, type)))
                 {
                     Plugin.Log.LogWarning($"Control: blocked {action} on {player.Profile?.Nickname} from {type.FullName}");
                 }
@@ -218,6 +225,7 @@ public class KeepCameraVisorPatch : ModulePatch
     protected override MethodBase GetTargetMethod() =>
         AccessTools.Method(typeof(EFT.CameraControl.PlayerCameraController), nameof(EFT.CameraControl.PlayerCameraController.OnFaceShieldComponentChanged));
 
+    // Perun owns the camera during a takeover, so the game's face-shield error from it is expected and hidden.
     [PatchFinalizer]
-    public static System.Exception PatchFinalizer(System.Exception __exception) => Takeover.KeepCamera || Possession.Body != null ? null : __exception;
+    public static Exception PatchFinalizer(Exception __exception) => Takeover.KeepCamera || Possession.Body != null ? null : __exception;
 }

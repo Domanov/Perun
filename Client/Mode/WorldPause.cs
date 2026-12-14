@@ -37,8 +37,6 @@ internal static class WorldPause
         }
     }
 
-    public static bool IsAuthority => !FikaInfo.Present || FikaInfo.IsServer;
-
     public static void Set(bool paused, bool fromAuthority)
     {
         if (paused == Paused || !Singleton<GameWorld>.Instantiated)

@@ -71,8 +71,9 @@ internal static class StandByGuard
                 bot.StandBy.CanDoStandBy = entry.CanStandBy;
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Plugin.Log.LogWarning($"Couldn't restore standby for {bot.Profile?.Nickname}: {ex.Message}");
         }
         if (entry.Followers != null)
         {

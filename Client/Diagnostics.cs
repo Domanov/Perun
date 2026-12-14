@@ -9,6 +9,7 @@ using Comfort.Common;
 using EFT;
 using Perun.Client.Compat;
 using UnityEngine;
+using static Perun.Client.Constants.Diagnostics;
 
 namespace Perun.Client;
 
@@ -58,7 +59,7 @@ internal static class Diagnostics
         text.AppendLine("  Perun settings:");
         foreach (ConfigEntryBase entry in config.Select(pair => pair.Value).OrderBy(e => e.Definition.Section).ThenBy(e => e.Definition.Key))
         {
-            string value = entry.Definition.Key.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0
+            string value = entry.Definition.Key.IndexOf(MatchPassword, StringComparison.OrdinalIgnoreCase) >= 0
                 ? (string.IsNullOrEmpty(entry.BoxedValue as string) ? "(empty)" : "(set)")
                 : entry.GetSerializedValue();
             text.AppendLine($"    [{entry.Definition.Section}] {entry.Definition.Key} = {value}");

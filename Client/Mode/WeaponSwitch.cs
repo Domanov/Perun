@@ -97,7 +97,7 @@ internal sealed class WeaponSwitch
     // again when you take control. Giving the bot back leaves it alone: switching there could leave it empty-handed.
     private static bool NeedsSwitch(Player player, Player.FirearmController firearm)
     {
-        if ((firearm.GetType().Namespace ?? "").StartsWith(MatchFika))
+        if ((firearm.GetType().Namespace ?? "").StartsWith(MatchFika, StringComparison.Ordinal))
         {
             return !player.IsAI;
         }

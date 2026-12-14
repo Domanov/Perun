@@ -85,4 +85,9 @@ internal static class Constants
         internal const string ColorCustom = "#4DD0E1";
         internal const string ColorOther = "#FFFFFF";
     }
+
+    internal static class Diagnostics
+    {
+        internal const string MatchPassword = "password";
+    }
 }
