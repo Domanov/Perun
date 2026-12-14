@@ -259,6 +259,8 @@ internal static class Constants
         internal const string LabelWithOrdersHint = " with orders\nRMB on the map to move them";
         internal const string LabelYouReturnHere = "you return here";
         internal const string LabelReturnHere = "return here";
+        internal const string LabelYouReturnHereMarkup = "<color=#FF33FF>" + LabelYouReturnHere + "</color>";
+        internal const string LabelReturnHereMarkup = "<color=#FF33FF>" + LabelReturnHere + "</color>";
         internal const string LabelYouSuffix = " (you)";
         internal const string LabelPlayerSuffix = " (player)";
 

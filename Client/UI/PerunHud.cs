@@ -56,10 +56,14 @@ internal sealed class PerunHud
     }
 
     private const float RelationRefresh = 1f;
+    private const float LabelMarginX = 150f;
+    private const float LabelMarginY = 30f;
     private static readonly Color[] AttitudeColors = BuildAttitudeColors();
 
     private readonly Dictionary<Player, LabelCache> _labels = new();
     private readonly GUIContent _measure = new();
+    private string _moreQueued = "";
+    private int _moreQueuedCount = -1;
     private Player _relationSubject;
     private int _relationHostility = -1;
     private int _relationVersion;
@@ -638,7 +642,13 @@ internal sealed class PerunHud
 
         if (jobs.Count > shown)
         {
-            GUI.Label(new Rect(box.x + 12f, box.yMax - 20f, box.width - 24f, 16f), string.Format(LabelMoreQueued, jobs.Count - shown), Theme.Small);
+            int more = jobs.Count - shown;
+            if (more != _moreQueuedCount)
+            {
+                _moreQueuedCount = more;
+                _moreQueued = string.Format(LabelMoreQueued, more);
+            }
+            GUI.Label(new Rect(box.x + 12f, box.yMax - 20f, box.width - 24f, 16f), _moreQueued, Theme.Small);
         }
     }
 
@@ -831,7 +841,6 @@ internal sealed class PerunHud
 
     private void DrawWedge(Camera camera, CursorPicker picker, List<Color> colors, bool crown)
     {
-        _dot ??= Dot(32);
         Vector3 anchor = picker.Turning ? picker.TurnAnchor : picker.NavPoint;
         Vector3 heading = Formation.Heading(picker.Turning ? picker.TurnYaw : _mode.Camera.Yaw);
         Color previous = GUI.color;
@@ -843,9 +852,9 @@ internal sealed class PerunHud
             }
             float size = i == 0 ? 16f : 10f;
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(new Rect(screen.x - size / 2f - 2f, screen.y - size / 2f - 2f, size + 4f, size + 4f), _dot);
+            GUI.DrawTexture(new Rect(screen.x - size / 2f - 2f, screen.y - size / 2f - 2f, size + 4f, size + 4f), DotTexture);
             GUI.color = colors[i];
-            GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), _dot);
+            GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), DotTexture);
             if (i == 0 && crown)
             {
                 GUI.color = previous;
@@ -1041,6 +1050,10 @@ internal sealed class PerunHud
             {
                 continue;
             }
+            if (screen.x < -LabelMarginX || screen.x > Screen.width + LabelMarginX || screen.y < -LabelMarginY || screen.y > Screen.height + LabelMarginY)
+            {
+                continue;
+            }
 
             bool selected = picker.IsSelected(player);
             bool hovered = player == hoveredPlayer;
@@ -1125,13 +1138,12 @@ internal sealed class PerunHud
 
     private static void DrawRelation(Vector2 center, Color color)
     {
-        _dot ??= Dot(32);
         const float size = 9f;
         Color previous = GUI.color;
         GUI.color = new Color(0f, 0f, 0f, 0.7f);
-        GUI.DrawTexture(new Rect(center.x - size / 2f - 1.5f, center.y - size / 2f - 1.5f, size + 3f, size + 3f), _dot);
+        GUI.DrawTexture(new Rect(center.x - size / 2f - 1.5f, center.y - size / 2f - 1.5f, size + 3f, size + 3f), DotTexture);
         GUI.color = color;
-        GUI.DrawTexture(new Rect(center.x - size / 2f, center.y - size / 2f, size, size), _dot);
+        GUI.DrawTexture(new Rect(center.x - size / 2f, center.y - size / 2f, size, size), DotTexture);
         GUI.color = previous;
     }
 
@@ -1148,6 +1160,7 @@ internal sealed class PerunHud
 
     private static readonly Color ReturnColor = new(1f, 0.2f, 1f, 1f);
     private static Texture2D _dot;
+    private static Texture2D DotTexture => _dot ??= Dot(32);
 
     private void DrawReturnPoint(Camera camera)
     {
@@ -1155,7 +1168,6 @@ internal sealed class PerunHud
         {
             return;
         }
-        _dot ??= Dot(32);
         bool moving = _mode.ReturnArmed;
         CursorPicker picker = _mode.Picker;
         if (CursorPicker.ToScreen(camera, _mode.ReturnPoint, out Vector2 screen))
@@ -1164,11 +1176,11 @@ internal sealed class PerunHud
             {
                 DrawSelectedRing(screen);
             }
-            DrawDot(screen, moving ? 0.45f : 1f, moving ? null : LabelYouReturnHere);
+            DrawDot(screen, moving ? 0.45f : 1f, moving ? null : LabelYouReturnHereMarkup);
         }
         if (moving && picker.HasNavPoint && CursorPicker.ToScreen(camera, picker.NavPoint, out Vector2 preview))
         {
-            DrawDot(preview, 1f, LabelReturnHere);
+            DrawDot(preview, 1f, LabelReturnHereMarkup);
         }
     }
 
@@ -1177,7 +1189,7 @@ internal sealed class PerunHud
         const float size = 28f;
         Color previous = GUI.color;
         GUI.color = Plugin.SelectionColor.Value;
-        GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), _dot);
+        GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), DotTexture);
         GUI.color = previous;
     }
 
@@ -1186,13 +1198,13 @@ internal sealed class PerunHud
         const float size = 18f;
         Color previous = GUI.color;
         GUI.color = new Color(0f, 0f, 0f, 0.6f * alpha);
-        GUI.DrawTexture(new Rect(screen.x - size / 2f - 2f, screen.y - size / 2f - 2f, size + 4f, size + 4f), _dot);
+        GUI.DrawTexture(new Rect(screen.x - size / 2f - 2f, screen.y - size / 2f - 2f, size + 4f, size + 4f), DotTexture);
         GUI.color = new Color(ReturnColor.r, ReturnColor.g, ReturnColor.b, alpha);
-        GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), _dot);
+        GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), DotTexture);
         GUI.color = previous;
         if (caption != null)
         {
-            GUI.Label(new Rect(screen.x - 60f, screen.y + size / 2f + 2f, 120f, 20f), $"<color=#FF33FF>{caption}</color>", _label);
+            GUI.Label(new Rect(screen.x - 60f, screen.y + size / 2f + 2f, 120f, 20f), caption, _label);
         }
     }
 

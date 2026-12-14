@@ -75,6 +75,8 @@ internal sealed class ArsenalPanel
     private string _kitLabel = "";
     private string _applyLabel = "";
     private string _progress = "";
+    private string _busyText;
+    private string _busyProgress;
     private int _labelUnits = -1;
     private Loadout _labelClipboard;
     private WildSpawnType? _labelRole;
@@ -192,7 +194,17 @@ internal sealed class ArsenalPanel
         }
         GUI.enabled = true;
 
-        GUILayout.Label(_busy ? string.Format(LabelWorking, _progress) : _status, Theme.Label);
+        GUILayout.Label(_busy ? BusyText() : _status, Theme.Label);
+    }
+
+    private string BusyText()
+    {
+        if (_busyText == null || _progress != _busyProgress)
+        {
+            _busyProgress = _progress;
+            _busyText = string.Format(LabelWorking, _progress);
+        }
+        return _busyText;
     }
 
     private void ApplyLoadoutPending(IReadOnlyList<Player> selection, WildSpawnType? role, string roleName)

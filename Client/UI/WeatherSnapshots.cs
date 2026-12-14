@@ -27,6 +27,15 @@ internal sealed class WeatherSnapshot
 
     [JsonIgnore]
     public string Summary { get; set; }
+
+    [JsonIgnore]
+    public string OpenLabel => _openLabel ??= "▾ " + Name;
+
+    [JsonIgnore]
+    public string ClosedLabel => _closedLabel ??= "▸ " + Name;
+
+    private string _openLabel;
+    private string _closedLabel;
 }
 
 internal static class WeatherSnapshots

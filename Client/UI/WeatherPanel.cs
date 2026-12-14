@@ -93,7 +93,7 @@ internal sealed class WeatherPanel
             bool open = item == _open;
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button((open ? "▾ " : "▸ ") + item.Name, open ? Theme.RowSelected : Theme.Row))
+            if (GUILayout.Button(open ? item.OpenLabel : item.ClosedLabel, open ? Theme.RowSelected : Theme.Row))
             {
                 _pendingOpen = item;
                 _pendingToggle = true;
