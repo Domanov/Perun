@@ -38,6 +38,15 @@ internal static class Constants
         internal const string LabelPickReturn = "Click where your character should return · right-click cancels";
         internal const string LabelSelectUnitsFirst = "Select units first";
         internal const string LabelPickTeleport = "Click where to teleport the selection · right-click cancels";
+        internal const string LabelPickPatrol = "Click the map to patrol there · Shift runs · right-click cancels";
+        internal const string LabelPickFollow = "Click a unit to follow · Shift runs · right-click cancels";
+        internal const string LabelOrdersHostOnly = "Orders: host only";
+        internal const string LabelPatrolling = "Patrolling: {0}";
+        internal const string LabelClickUnitToFollow = "Click a unit to follow";
+        internal const string LabelFollowing = "{0} following {1}";
+        internal const string LabelStanceSet = "Stance: {0}";
+        internal const string LabelOrderCancelled = "Order cancelled";
+        internal const int StanceCount = 3;
         internal const string LabelCantTeleport = "Can't teleport there";
         internal const string LabelReturnHere = "Your character will return here";
         internal const string LabelNothingToTeleport = "Nothing to teleport";

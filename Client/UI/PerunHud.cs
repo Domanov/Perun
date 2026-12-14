@@ -32,7 +32,7 @@ internal sealed class PerunHud
     private const float StatusHeight = 26f;
     private const float LeftWidth = 290f;
     private const float RightWidth = 340f;
-    private const float CardHeight = 176f;
+    private const float CardHeight = 206f;
     private const int MaxJobsShown = 3;
     private const float JobHeight = 44f;
     private const float EditorWidth = 640f;
@@ -457,6 +457,22 @@ internal sealed class PerunHud
             _mode.HaltSelection();
         }
         GUILayout.EndHorizontal();
+        GUI.enabled = actionable && Commands.CanUseOrders;
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Toggle(_mode.PatrolArmed, ChipPatrol, Theme.Tab) && !_mode.PatrolArmed)
+        {
+            _mode.ArmPatrol();
+        }
+        if (GUILayout.Toggle(_mode.FollowArmed, ChipFollow, Theme.Tab) && !_mode.FollowArmed)
+        {
+            _mode.ArmFollow();
+        }
+        if (GUILayout.Button(ChipStances[(int)_mode.LastStance], Theme.Button))
+        {
+            _mode.CycleStance();
+        }
+        GUILayout.EndHorizontal();
+        GUI.enabled = actionable;
         GUILayout.BeginHorizontal();
         GUI.enabled = true;
         if (GUILayout.Button(ChipDeselect, Theme.Button))
@@ -881,7 +897,11 @@ internal sealed class PerunHud
                 ? LabelPlacingClickThe
                 : _mode.TeleportArmed
                     ? LabelPlacingTeleport
-                    : _hint;
+                    : _mode.PatrolArmed
+                        ? LabelPlacingPatrol
+                        : _mode.FollowArmed
+                            ? LabelPlacingFollow
+                            : _hint;
 
         b.Clear();
         if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance.GameDateTime != null)
