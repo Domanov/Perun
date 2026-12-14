@@ -1257,6 +1257,8 @@ internal sealed class PerunMode
         RtsVision.Off();
         _controlRequested = false;
         _teleportArmed = false;
+        _patrolArmed = false;
+        _followArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
@@ -1357,6 +1359,8 @@ internal sealed class PerunMode
         _claimPending = false;
         _controlRequested = false;
         _teleportArmed = false;
+        _patrolArmed = false;
+        _followArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
