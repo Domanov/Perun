@@ -239,7 +239,15 @@ internal static class OrderService
             switch (stance)
             {
                 case OrderStance.Prone:
-                    bot.BotLay.TryLay();
+                    // TryLay refuses without an enemy in sight; setting IsLay is what the artillery reaction does.
+                    if (bot.BotLay.CanProne)
+                    {
+                        bot.BotLay.IsLay = true;
+                    }
+                    else if (Plugin.Verbose.Value)
+                    {
+                        Plugin.Log.LogInfo($"Order: {bot.Profile?.Nickname} can't go prone here");
+                    }
                     break;
                 case OrderStance.Crouch:
                     bot.SetPose(0f);
