@@ -145,7 +145,7 @@ internal static class CustomGroups
             for (int i = 0; i < (group.Members?.Count ?? 0); i++)
             {
                 SavedMember member = group.Members[i];
-                if (member == null || string.IsNullOrEmpty(member.Role) || !Enum.TryParse(member.Role, true, out WildSpawnType role))
+                if (member == null || string.IsNullOrEmpty(member.Role) || !BossPresets.TryRole(member.Role, out WildSpawnType role))
                 {
                     problems.Add(string.Format(LabelRoleSkipped, group.Name, member?.Role));
                     continue;

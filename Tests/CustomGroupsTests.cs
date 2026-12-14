@@ -135,4 +135,16 @@ public class CustomGroupsTests
         Assert.Null(CustomGroups.CheckName(saved, "PATROL", "Patrol"));
         Assert.Null(CustomGroups.CheckName(saved, "Ambush", "Patrol"));
     }
+
+    [Fact]
+    public void ARoleNumberTheGameDoesNotDefineIsSkipped()
+    {
+        string json = """[ { "Name": "Odd", "Members": [ { "Role": "99999", "Count": 1 }, { "Role": "assault", "Count": 1 } ] } ]""";
+
+        List<string> problems = new();
+        GroupPlan plan = Assert.Single(CustomGroups.Parse(json, problems));
+
+        Assert.Single(problems);
+        Assert.Equal(WildSpawnType.assault, Assert.Single(plan.Members).Role);
+    }
 }
