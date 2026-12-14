@@ -33,6 +33,13 @@ internal sealed class PerunHud
     private const float LeftWidth = 290f;
     private const float RightWidth = 340f;
     private const float CardHeight = 206f;
+
+    private static readonly GUILayoutOption[] TitleOptions = { GUILayout.Width(80f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] VisionOptions = { GUILayout.Width(170f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] PauseOptions = { GUILayout.Width(150f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] HideOptions = { GUILayout.Width(90f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] HelpOptions = { GUILayout.Width(100f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] ReturnOptions = { GUILayout.Width(130f), GUILayout.ExpandHeight(true) };
     private const int MaxJobsShown = 3;
     private const float JobHeight = 44f;
     private const float EditorWidth = 640f;
@@ -367,29 +374,29 @@ internal sealed class PerunHud
         GUI.Box(rect, GUIContent.none, Theme.Bar);
         GUILayout.BeginArea(new Rect(rect.x + 10f, rect.y + 4f, rect.width - 20f, rect.height - 8f));
         GUILayout.BeginHorizontal();
-        GUILayout.Label(LabelTitle, Theme.Title, GUILayout.Width(80f), GUILayout.ExpandHeight(true));
-        GUILayout.Label(_topInfo, Theme.BarText, GUILayout.ExpandHeight(true));
+        GUILayout.Label(LabelTitle, Theme.Title, TitleOptions);
+        GUILayout.Label(_topInfo, Theme.BarText, Theme.ExpandHeightOptions);
         GUILayout.FlexibleSpace();
 
-        if (GUILayout.Toggle(View.RtsVision.On, View.RtsVision.Label, Theme.Tab, GUILayout.Width(170f), GUILayout.ExpandHeight(true)) != View.RtsVision.On)
+        if (GUILayout.Toggle(View.RtsVision.On, View.RtsVision.Label, Theme.Tab, VisionOptions) != View.RtsVision.On)
         {
             View.RtsVision.Cycle();
         }
 
         bool paused = WorldPause.Paused;
-        if (GUILayout.Toggle(paused, paused ? ChipResume : ChipPause, Theme.Tab, GUILayout.Width(150f), GUILayout.ExpandHeight(true)) != paused)
+        if (GUILayout.Toggle(paused, paused ? ChipResume : ChipPause, Theme.Tab, PauseOptions) != paused)
         {
             _mode.TogglePause();
         }
-        if (GUILayout.Button(ChipHide, Theme.Button, GUILayout.Width(90f), GUILayout.ExpandHeight(true)))
+        if (GUILayout.Button(ChipHide, Theme.Button, HideOptions))
         {
             Hidden = true;
         }
-        if (GUILayout.Toggle(HelpVisible, ChipHelp, Theme.Tab, GUILayout.Width(100f), GUILayout.ExpandHeight(true)) != HelpVisible)
+        if (GUILayout.Toggle(HelpVisible, ChipHelp, Theme.Tab, HelpOptions) != HelpVisible)
         {
             _pendingHelp = true;
         }
-        if (GUILayout.Button(_returnLabel, Theme.DangerButton, GUILayout.Width(130f), GUILayout.ExpandHeight(true)))
+        if (GUILayout.Button(_returnLabel, Theme.DangerButton, ReturnOptions))
         {
             _mode.RequestExit();
         }
@@ -514,7 +521,7 @@ internal sealed class PerunHud
         {
             _pendingTab = (int)AssetTab.Arsenal;
         }
-        if (_dockOpen && GUILayout.Button("✕", Theme.Button, GUILayout.Width(28f)))
+        if (_dockOpen && GUILayout.Button("✕", Theme.Button, Theme.CloseButtonOptions))
         {
             _pendingClose = true;
         }

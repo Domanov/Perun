@@ -28,6 +28,9 @@ internal sealed class EntityPanel
 
     private const float RowHeight = 22f;
 
+    private static readonly GUILayoutOption[] RowOptions = { GUILayout.Height(RowHeight) };
+    private static readonly GUILayoutOption[] MineToggleOptions = { GUILayout.Width(64f) };
+
     private struct Row
     {
         public int Group;
@@ -81,19 +84,19 @@ internal sealed class EntityPanel
         }
 
         GUILayout.BeginHorizontal();
-        GUILayout.Label(_header, Theme.Header, GUILayout.ExpandWidth(true));
-        _oursOnlyWanted = GUILayout.Toggle(_oursOnlyWanted, LabelMine, Theme.Tab, GUILayout.Width(64f));
+        GUILayout.Label(_header, Theme.Header, Theme.ExpandWidthOptions);
+        _oursOnlyWanted = GUILayout.Toggle(_oursOnlyWanted, LabelMine, Theme.Tab, MineToggleOptions);
         GUILayout.EndHorizontal();
 
         _list.Plan(_rows.Count, _scroll);
-        _scroll = GUILayout.BeginScrollView(_scroll, false, true, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.ExpandHeight(true));
+        _scroll = GUILayout.BeginScrollView(_scroll, false, true, GUIStyle.none, GUI.skin.verticalScrollbar, Theme.ExpandHeightOptions);
         _list.SpaceBefore();
         for (int i = _list.First; i < _list.Last; i++)
         {
             Row row = _rows[i];
             if (row.Entry == null)
             {
-                if (GUILayout.Button(_groupLabels[row.Group], Theme.Group, GUILayout.Height(RowHeight)))
+                if (GUILayout.Button(_groupLabels[row.Group], Theme.Group, RowOptions))
                 {
                     if (Event.current.shift)
                     {
@@ -108,7 +111,7 @@ internal sealed class EntityPanel
             }
 
             Entry entry = row.Entry;
-            if (GUILayout.Button(entry.Text, mode.Picker.IsSelected(entry.Player) ? Theme.RowSelected : Theme.Row, GUILayout.Height(RowHeight)))
+            if (GUILayout.Button(entry.Text, mode.Picker.IsSelected(entry.Player) ? Theme.RowSelected : Theme.Row, RowOptions))
             {
                 Clicked(mode, entry.Player);
             }

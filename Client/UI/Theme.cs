@@ -31,6 +31,10 @@ internal static class Theme
     public static GUIStyle BarTextRight { get; private set; }
     public static GUIStyle Toast { get; private set; }
 
+    public static readonly GUILayoutOption[] ExpandWidthOptions = { GUILayout.ExpandWidth(true) };
+    public static readonly GUILayoutOption[] ExpandHeightOptions = { GUILayout.ExpandHeight(true) };
+    public static readonly GUILayoutOption[] CloseButtonOptions = { GUILayout.Width(28f) };
+
     private static Texture2D _panel;
     private static readonly string[] Percents = new string[101];
     private static readonly string[] Degrees = new string[201];
