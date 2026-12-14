@@ -701,11 +701,17 @@ internal sealed class PerunMode
         }
     }
 
+    // The game hides culled objects again as the body moves; a round-robin pass every 0.1 s shows them again without
+    // touching 64 zones every frame.
+    private const float CullingRefreshInterval = 0.1f;
+    private const int CullingRefreshBudget = 64;
+
     private void TickControl()
     {
         if (Time.time >= _cullingRefreshAt)
         {
-            _culling.Reinforce(64);
+            _cullingRefreshAt = Time.time + CullingRefreshInterval;
+            _culling.Reinforce(CullingRefreshBudget);
         }
         Player bot = _takeover.Bot;
         if (bot == null || bot.HealthController == null || !bot.HealthController.IsAlive)

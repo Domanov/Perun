@@ -81,7 +81,7 @@ internal sealed class GameCulling
             CameraManager.Instance.SetOcclusionCullingEnabled(false);
         }
 
-        for (int i = 0; i < _disabledSceneGroups.Count && budget > 0; i++)
+        for (int i = 0; i < _disabledSceneGroups.Count; i++)
         {
             PerfectCullingCrossSceneGroup sceneGroup = _disabledSceneGroups[i];
             if (sceneGroup != null && sceneGroup.enabled)
