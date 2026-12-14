@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using EFT;
+using Perun.Client.Mode;
 using Perun.Client.Units;
 using UnityEngine;
 using static Perun.Client.UI.Constants.SpawnPanel;
@@ -39,6 +40,8 @@ internal sealed class SpawnPanel
     private int _countIndex;
     private WildSpawnType? _selected;
     private string _selectedName = "";
+    // A pick from the last raid is dropped so "Prepare bots in advance" loads nothing until a new pick.
+    private int _raid = -1;
     private readonly Dictionary<WildSpawnType, string> _badges = new();
     private (WildSpawnType role, EPlayerSide side, bool bot, int version)? _badgeKey;
     private string _badgeNote = "";
@@ -81,6 +84,13 @@ internal sealed class SpawnPanel
             _pendingSub = -1;
             _selected = null;
             _groups.Disarm();
+            _nextStatus = 0f;
+        }
+        if (Event.current.type == EventType.Layout && _raid != RaidScope.Generation)
+        {
+            _raid = RaidScope.Generation;
+            _selected = null;
+            _groups.Forget();
             _nextStatus = 0f;
         }
 
