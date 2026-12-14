@@ -159,6 +159,7 @@ internal static class Constants
         internal const string PropertyBotOwner = "BotOwner";
         internal const string PropertyEnemyController = "EnemyController";
         internal const string PropertyBotStuck = "BotStuck";
+        internal const string PropertyActiveLayer = "ActiveLayer";
         internal const string PropertyEquipment = "Equipment";
         internal const string PropertyWeaponInfos = "WeaponInfos";
         internal const string PropertyWeapon = "Weapon";

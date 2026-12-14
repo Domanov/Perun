@@ -20,6 +20,7 @@ public class PerunMoveLogic : CustomLogic
     private const float EyeHeight = 1.4f;
     private const float HeadingStep = 1.5f;
 
+    private readonly SainGate _sain = new();
     private float _nextPathAt;
     private bool _holding;
     private Vector3 _lastGoal;
@@ -34,6 +35,7 @@ public class PerunMoveLogic : CustomLogic
     {
         _nextPathAt = 0f;
         _holding = false;
+        _sain.Start(BotOwner);
         _heading = Vector3.zero;
     }
 
@@ -46,6 +48,12 @@ public class PerunMoveLogic : CustomLogic
     {
         if (!OrderService.TryGet(BotOwner, out MoveOrder order))
         {
+            return;
+        }
+
+        if (_sain.Settling())
+        {
+            _nextPathAt = 0f;
             return;
         }
 

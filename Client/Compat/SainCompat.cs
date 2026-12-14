@@ -345,6 +345,49 @@ internal static class SainCompat
         }
     }
 
+    private static PropertyInfo _activeLayer;
+    private static object _noLayer;
+    private static bool _activeLayerFailed;
+
+    // SAIN keeps its own "a SAIN layer is active" flag, set and cleared only from its layers' IsActive. BigBrain stops asking
+    // lower layers once Perun's order layer runs, so a bot ordered out of a SAIN fight keeps the flag, and SAIN's mover and
+    // sprint patches then skip the bot's path. Returns true when the flag was cleared (SAIN stops the mover on its next update).
+    public static bool YieldLayers(object component)
+    {
+        if (component == null || _activeLayerFailed)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (_activeLayer == null)
+            {
+                _activeLayer = AccessTools.Property(_componentType, PropertyActiveLayer);
+                if (_activeLayer == null || !_activeLayer.PropertyType.IsEnum)
+                {
+                    _activeLayerFailed = true;
+                    Plugin.Log.LogWarning("SAIN: active layer not found; Perun orders may stall on bots SAIN considers in combat");
+                    return false;
+                }
+                _noLayer = Enum.ToObject(_activeLayer.PropertyType, 0);
+            }
+
+            if (Equals(_activeLayer.GetValue(component), _noLayer))
+            {
+                return false;
+            }
+            _activeLayer.SetValue(component, _noLayer);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _activeLayerFailed = true;
+            Plugin.Log.LogWarning($"SAIN: could not clear the active layer: {ex.GetBaseException().Message}");
+            return false;
+        }
+    }
+
     public static object ComponentOf(EFT.BotOwner bot)
     {
         if (_componentType == null || bot == null)

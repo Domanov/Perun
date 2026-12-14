@@ -71,6 +71,7 @@ public class PerunEscortLogic : CustomLogic
     private Vector3 _target;
     private Vector3 _heading = Vector3.forward;
     private float _lag;
+    private readonly SainGate _sain = new();
     private bool _planned;
     private bool _arrived;
     private float _bestDistance;
@@ -84,6 +85,7 @@ public class PerunEscortLogic : CustomLogic
     public override void Start()
     {
         _planned = false;
+        _sain.Start(BotOwner);
     }
 
     public override void Stop()
@@ -97,6 +99,12 @@ public class PerunEscortLogic : CustomLogic
         BotOwner leader = Bots.LeaderOf(BotOwner);
         if (!OrderService.TryGetEscort(leader, out MoveOrder order))
         {
+            return;
+        }
+
+        if (_sain.Settling())
+        {
+            _planned = false;
             return;
         }
 
