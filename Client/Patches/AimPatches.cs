@@ -71,8 +71,9 @@ public class PossessedInputScopePatch : ModulePatch
     [PatchPrefix]
     public static void PatchPrefix() => FromInput = true;
 
-    [PatchPostfix]
-    public static void PatchPostfix() => FromInput = false;
+    // A finalizer, not a postfix: if the translator throws, a flag left set would let AI commands through to the controlled body.
+    [PatchFinalizer]
+    public static void PatchFinalizer() => FromInput = false;
 }
 
 public class PossessedRotatePatch : ModulePatch
