@@ -13,12 +13,19 @@ namespace Perun.Fika;
 internal sealed class FikaBridge : IGameMasterLink
 {
     private const DeliveryMethod Reliable = DeliveryMethod.ReliableOrdered;
+    // The level this build speaks; the hello announces it.
     private const byte Protocol = 7;
+    // Environment broadcasts go to peers at this level and up.
     private const byte EnvironmentProtocol = 2;
+    // Game master claims need a host at this level and up.
     private const byte GameMasterProtocol = 3;
+    // Player action packets go to peers at this level and up.
     private const byte PlayerActionProtocol = 4;
+    // Peers at this level and up authenticate with a token (see HostAuth).
     private const byte AuthProtocol = HostAuth.AuthProtocol;
+    // Peers at this level and up get an auth acknowledgement.
     private const byte AckProtocol = 6;
+    // Group features need a host at this level and up.
     private const byte GroupProtocol = 7;
     private const int MaxRejectLogs = 5;
     private const float HelloRetrySeconds = 2f;
@@ -299,7 +306,7 @@ internal sealed class FikaBridge : IGameMasterLink
         _manager.SendData(ref gunner, Reliable, false);
         PerunSpawnPacket crowd = new() { Role = (int)EFT.WildSpawnType.assault, Difficulty = (int)BotDifficulty.normal, Count = 500, Position = Vector3.zero };
         _manager.SendData(ref crowd, Reliable, false);
-        PerunOrderPacket unknown = new() { Kind = 99, Ids = new string[0], Point = Vector3.zero };
+        PerunOrderPacket unknown = new() { Kind = 99, Ids = System.Array.Empty<string>(), Point = Vector3.zero };
         _manager.SendData(ref unknown, Reliable, false);
         Plugin.Log.LogWarning("Sent four malformed game master requests to the host (NaN spawn, BTR gunner, 500 bots, order kind 99)");
     }
@@ -592,7 +599,7 @@ internal sealed class FikaBridge : IGameMasterLink
         _nextStatusAt = 0f;
         PerunHost.Protect(_gameMasterId);
         Plugin.Log.LogInfo($"{PerunHost.NameOf(_gameMasterId)} (peer {peer.Id}) is now the game master");
-        Answer(peer, true, "");
+        Answer(peer, true, string.Empty);
     }
 
     private void Answer(NetPeer peer, bool granted, string message)

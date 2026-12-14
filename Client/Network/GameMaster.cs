@@ -70,7 +70,7 @@ public sealed class PerunGroupSpawn
         }
         return new PerunGroupSpawn
         {
-            Name = plan.Name ?? "",
+            Name = plan.Name ?? string.Empty,
             Members = members,
             Leader = plan.LeaderChoice ?? -1,
             Difficulty = difficulty.HasValue ? (int)difficulty.Value : -1,
@@ -163,8 +163,6 @@ public interface IGameMasterLink
 public static class PerunGameMaster
 {
     public static IGameMasterLink Link { get; set; }
-
-    public static bool IsGameMaster => Commands.Remote != null;
 
     public static void OnClaimResult(bool granted, string message) => Plugin.Mode?.OnClaimResult(granted, message);
 
@@ -307,7 +305,7 @@ public static class PerunHost
 
     public static void BuildStatus(PerunStatus s)
     {
-        s.LastResult = SpawnService.LastResult ?? "";
+        s.LastResult = SpawnService.LastResult ?? string.Empty;
         s.Pending = SpawnService.Pending;
         s.Alive = UnitRegistry.AliveCount;
         s.Max = Plugin.MaxUnits.Value;
