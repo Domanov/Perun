@@ -183,6 +183,11 @@ public static class PerunHost
     {
         AiIgnore.Disable(true);
         _watchRole = -1;
+        _watchDifficulty = 0;
+        _watchCount = 0;
+        Status.LastResult = "";
+        Status.Jobs.Clear();
+        SpareJobs.Clear();
         if (WorldPause.Paused)
         {
             WorldPause.Set(false, true);

@@ -181,6 +181,7 @@ internal static class WorldPause
         ShiftRaidTimer(paused);
         Frozen.Clear();
         UnfreezeLocalPlayer();
+        _world = null;
     }
 
     private static void Hold(BotOwner bot)

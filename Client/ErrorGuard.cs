@@ -7,6 +7,7 @@ namespace Perun.Client;
 internal static class ErrorGuard
 {
     private const float RepeatLogSeconds = 10f;
+    private const int SeenLimit = 64;
 
     private sealed class Entry
     {
@@ -22,6 +23,10 @@ internal static class ErrorGuard
         float now = Time.realtimeSinceStartup;
         if (!Seen.TryGetValue(key, out Entry entry))
         {
+            if (Seen.Count >= SeenLimit)
+            {
+                Seen.Clear();
+            }
             Seen[key] = new Entry { NextLogAt = now + RepeatLogSeconds };
             Plugin.Log.LogError($"{where} failed: {ex}");
             return;

@@ -16,7 +16,7 @@ namespace Perun.Client;
 internal static class Diagnostics
 {
     private static bool _setupLogged;
-    private static GameWorld _raidLogged;
+    private static int _raidLoggedId;
 
     public static void Tick(ConfigFile config)
     {
@@ -32,11 +32,11 @@ internal static class Diagnostics
         }
 
         GameWorld world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
-        if (world == null || ReferenceEquals(world, _raidLogged) || world.MainPlayer == null || world.MainPlayer is HideoutPlayer)
+        if (world == null || world.GetInstanceID() == _raidLoggedId || world.MainPlayer == null || world.MainPlayer is HideoutPlayer)
         {
             return;
         }
-        _raidLogged = world;
+        _raidLoggedId = world.GetInstanceID();
         Plugin.Log.LogInfo(Raid(world));
     }
 
