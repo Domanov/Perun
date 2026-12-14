@@ -10,7 +10,6 @@ using EFT.Game.Spawning;
 using Diz.Jobs;
 using Perun.Client.Mode;
 using UnityEngine;
-using UnityEngine.AI;
 using static Perun.Client.Units.Constants.SpawnService;
 
 namespace Perun.Client.Units;
@@ -552,7 +551,7 @@ internal static partial class SpawnService
         }
 
         Vector3 candidate = center + Formation.Offset(index, DefaultGroupSpacing);
-        return NavMesh.SamplePosition(candidate, out NavMeshHit hit, SnapRadius, NavMesh.AllAreas) ? hit.position : center;
+        return NavSnap.Snap(candidate, center, SnapRadius);
     }
 
     private static int NearestCorePoint(BotsController controller, Vector3 position)
