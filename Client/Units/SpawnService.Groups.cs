@@ -176,27 +176,36 @@ internal static partial class SpawnService
             BotOwner leader = null;
             CancellationToken token = spawner.GetCancelToken();
 
+            int activated = 0;
             spawner._inSpawnProcess += 1;
-            await spawner._botCreator.ActivateBot(leaderData, zone, false, (bot, botZone) => group = NewGroup(spawner, bot, botZone, followers + 1), bot =>
+            try
             {
-                if (bot == null || Stale())
+                await spawner._botCreator.ActivateBot(leaderData, zone, false, (bot, botZone) => group = NewGroup(spawner, bot, botZone, followers + 1), bot =>
                 {
-                    return;
-                }
-                try
-                {
-                    spawner.ActivateBotCallback(bot, leaderData, null, true, new Stopwatch());
-                }
-                catch (Exception ex)
-                {
-                    Plugin.Log.LogError($"Group {label}: activating the leader {bot.Profile?.Nickname} failed: {ex}");
-                }
-                leader = bot;
-                UnitRegistry.Add(bot);
-                spawned++;
-                job.Spawned();
-                Plugin.Log.LogInfo($"Group {label}: leader {bot.Profile.Nickname} ({bot.Profile.Info.Settings.Role}) in after {clock.ElapsedMilliseconds / 1000f:F1} s");
-            }, token);
+                    if (bot == null || Stale())
+                    {
+                        return;
+                    }
+                    try
+                    {
+                        spawner.ActivateBotCallback(bot, leaderData, null, true, new Stopwatch());
+                        activated++;
+                    }
+                    catch (Exception ex)
+                    {
+                        Plugin.Log.LogError($"Group {label}: activating the leader {bot.Profile?.Nickname} failed: {ex}");
+                    }
+                    leader = bot;
+                    UnitRegistry.Add(bot);
+                    spawned++;
+                    job.Spawned();
+                    Plugin.Log.LogInfo($"Group {label}: leader {bot.Profile.Nickname} ({bot.Profile.Info.Settings.Role}) in after {clock.ElapsedMilliseconds / 1000f:F1} s");
+                }, token);
+            }
+            finally
+            {
+                ReleaseSpawnSlots(spawner, 1, activated);
+            }
 
             if (Stale())
             {
@@ -214,32 +223,41 @@ internal static partial class SpawnService
             foreach (BotCreationData data in memberDatas)
             {
                 BotCreationData members = data;
+                int activatedMembers = 0;
                 spawner._inSpawnProcess += members.Count;
-                await spawner._botCreator.ActivateBot(members, zone, false, (bot, _) =>
+                try
                 {
-                    spawner.SetBotAsEnemy(bot);
-                    return group;
-                }, bot =>
+                    await spawner._botCreator.ActivateBot(members, zone, false, (bot, _) =>
+                    {
+                        spawner.SetBotAsEnemy(bot);
+                        return group;
+                    }, bot =>
+                    {
+                        if (bot == null || Stale())
+                        {
+                            return;
+                        }
+                        try
+                        {
+                            spawner.ActivateBotCallback(bot, members, null, false, new Stopwatch());
+                            activatedMembers++;
+                        }
+                        catch (Exception ex)
+                        {
+                            Plugin.Log.LogError($"Group {label}: activating {bot.Profile?.Nickname} failed: {ex}");
+                        }
+                        GroupLeadership.QueueAttach(leadership, bot);
+                        UnitRegistry.Add(bot);
+                        spawned++;
+                        job.Spawned();
+                        LastResult = string.Format(LabelSpawnedCount, name, spawned, total);
+                        Plugin.Log.LogInfo($"Group {label}: {bot.Profile.Nickname} ({bot.Profile.Info.Settings.Role}) in after {clock.ElapsedMilliseconds / 1000f:F1} s");
+                    }, token);
+                }
+                finally
                 {
-                    if (bot == null || Stale())
-                    {
-                        return;
-                    }
-                    try
-                    {
-                        spawner.ActivateBotCallback(bot, members, null, false, new Stopwatch());
-                    }
-                    catch (Exception ex)
-                    {
-                        Plugin.Log.LogError($"Group {label}: activating {bot.Profile?.Nickname} failed: {ex}");
-                    }
-                    GroupLeadership.QueueAttach(leadership, bot);
-                    UnitRegistry.Add(bot);
-                    spawned++;
-                    job.Spawned();
-                    LastResult = string.Format(LabelSpawnedCount, name, spawned, total);
-                    Plugin.Log.LogInfo($"Group {label}: {bot.Profile.Nickname} ({bot.Profile.Info.Settings.Role}) in after {clock.ElapsedMilliseconds / 1000f:F1} s");
-                }, token);
+                    ReleaseSpawnSlots(spawner, members.Count, activatedMembers);
+                }
                 if (Stale())
                 {
                     return;

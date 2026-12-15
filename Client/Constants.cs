@@ -2,6 +2,12 @@ namespace Perun.Client;
 
 internal static class Constants
 {
+    internal static class SavedFile
+    {
+        internal const string FileTempSuffix = ".tmp";
+        internal const string FileBadSuffix = ".bad";
+    }
+
     internal static class Plugin
     {
         internal const string GuidSptCore = "com.SPT.core";

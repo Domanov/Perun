@@ -57,10 +57,14 @@ internal static class BossPresets
         { LocationLabyrinth, NameMapLabyrinth }
     };
 
-    private static List<GroupPlan> _cached;
+    private const float RetryAfterFailure = 10f;
 
-    // Null until the session has its location settings; the HUD asks every layout pass, so a missing session must stay cheap.
-    public static IReadOnlyList<GroupPlan> All => _cached ??= Load();
+    private static List<GroupPlan> _cached;
+    private static float _retryAt;
+
+    // Null until the session has its location settings; the HUD asks every layout pass, so a missing session must stay cheap,
+    // and a failed read is retried on a timer instead of every pass.
+    public static IReadOnlyList<GroupPlan> All => _cached ??= UnityEngine.Time.realtimeSinceStartup >= _retryAt ? Load() : null;
 
     public static string MapName(string id) => MapNames.TryGetValue(id ?? "", out string name) ? name : id;
 
@@ -96,8 +100,9 @@ internal static class BossPresets
         }
         catch (Exception ex)
         {
-            Plugin.Log.LogWarning($"Boss presets: could not read the maps' boss waves: {ex.Message}");
-            return new List<GroupPlan>();
+            Plugin.Log.LogWarning($"Boss presets: could not read the maps' boss waves, retrying in {RetryAfterFailure:F0} s: {ex.Message}");
+            _retryAt = UnityEngine.Time.realtimeSinceStartup + RetryAfterFailure;
+            return null;
         }
     }
 
@@ -230,7 +235,7 @@ internal static class BossPresets
         public string Name;
     }
 
-    private static bool TryRole(string name, out WildSpawnType role)
+    internal static bool TryRole(string name, out WildSpawnType role)
     {
         role = default;
         return !string.IsNullOrEmpty(name) && Enum.TryParse(name.Trim(), true, out role) && Enum.IsDefined(typeof(WildSpawnType), role);

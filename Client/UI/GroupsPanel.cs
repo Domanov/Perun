@@ -71,6 +71,13 @@ internal sealed class GroupsPanel
         _nextStatus = 0f;
     }
 
+    public void Forget()
+    {
+        _selected = null;
+        _armed = false;
+        _nextStatus = 0f;
+    }
+
     public void Disarm()
     {
         _armed = false;

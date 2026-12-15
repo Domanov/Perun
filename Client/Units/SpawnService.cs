@@ -322,6 +322,17 @@ internal static partial class SpawnService
         return true;
     }
 
+    // The game lowers _inSpawnProcess inside ActivateBotCallback. Bots skipped after the raid ended, never created, or whose
+    // activation threw are lowered here, or the spawner keeps counting them as in progress.
+    private static void ReleaseSpawnSlots(BotSpawner spawner, int raised, int activated)
+    {
+        int left = raised - activated;
+        if (left > 0)
+        {
+            spawner._inSpawnProcess = Math.Max(0, spawner._inSpawnProcess - left);
+        }
+    }
+
     private static async Task SpawnAsync(WildSpawnType role, BotDifficulty difficulty, int count, Vector3 position, float yaw)
     {
         Pending += count;
@@ -420,29 +431,38 @@ internal static partial class SpawnService
             int total = data.Count;
             int spawned = 0;
             List<BotOwner> created = new();
+            int activated = 0;
             spawner._inSpawnProcess += total;
-            await spawner._botCreator.ActivateBot(data, zone, shallBeGroup, spawner.GetGroupAndSetEnemies, bot =>
+            try
             {
-                if (bot == null || Stale())
+                await spawner._botCreator.ActivateBot(data, zone, shallBeGroup, spawner.GetGroupAndSetEnemies, bot =>
                 {
-                    return;
-                }
-                try
-                {
-                    spawner.ActivateBotCallback(bot, data, null, shallBeGroup, new Stopwatch());
-                }
-                catch (Exception ex)
-                {
-                    Plugin.Log.LogError($"Spawn {label}: activating {(bot != null ? bot.Profile?.Nickname : null)} failed: {ex}");
-                }
+                    if (bot == null || Stale())
+                    {
+                        return;
+                    }
+                    try
+                    {
+                        spawner.ActivateBotCallback(bot, data, null, shallBeGroup, new Stopwatch());
+                        activated++;
+                    }
+                    catch (Exception ex)
+                    {
+                        Plugin.Log.LogError($"Spawn {label}: activating {(bot != null ? bot.Profile?.Nickname : null)} failed: {ex}");
+                    }
 
-                UnitRegistry.Add(bot);
-                created.Add(bot);
-                spawned++;
-                job.Spawned();
-                LastResult = string.Format(LabelSpawnedCount, role, spawned, total);
-                Plugin.Log.LogInfo($"Spawn {label}: {bot.Profile.Nickname} ({bot.Profile.Info.Settings.Role}) in after {clock.ElapsedMilliseconds / 1000f:F1} s");
-            }, spawner.GetCancelToken());
+                    UnitRegistry.Add(bot);
+                    created.Add(bot);
+                    spawned++;
+                    job.Spawned();
+                    LastResult = string.Format(LabelSpawnedCount, role, spawned, total);
+                    Plugin.Log.LogInfo($"Spawn {label}: {bot.Profile.Nickname} ({bot.Profile.Info.Settings.Role}) in after {clock.ElapsedMilliseconds / 1000f:F1} s");
+                }, spawner.GetCancelToken());
+            }
+            finally
+            {
+                ReleaseSpawnSlots(spawner, total, activated);
+            }
 
             if (Stale())
             {

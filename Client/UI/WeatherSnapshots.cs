@@ -153,20 +153,22 @@ internal static class WeatherSnapshots
     private static void Load()
     {
         _items = new List<WeatherSnapshot>();
+        if (!File.Exists(FilePath))
+        {
+            return;
+        }
         try
         {
-            if (File.Exists(FilePath))
+            List<WeatherSnapshot> loaded = JsonConvert.DeserializeObject<List<WeatherSnapshot>>(File.ReadAllText(FilePath));
+            if (loaded != null)
             {
-                List<WeatherSnapshot> loaded = JsonConvert.DeserializeObject<List<WeatherSnapshot>>(File.ReadAllText(FilePath));
-                if (loaded != null)
-                {
-                    _items.AddRange(loaded);
-                }
+                _items.AddRange(loaded);
             }
         }
         catch (Exception ex)
         {
             Plugin.Log.LogWarning($"Saved weather could not be read: {ex.Message}");
+            SavedFile.SetAside(FilePath);
         }
     }
 
@@ -174,7 +176,7 @@ internal static class WeatherSnapshots
     {
         try
         {
-            File.WriteAllText(FilePath, JsonConvert.SerializeObject(_items, Formatting.Indented));
+            SavedFile.Write(FilePath, JsonConvert.SerializeObject(_items, Formatting.Indented));
         }
         catch (Exception ex)
         {

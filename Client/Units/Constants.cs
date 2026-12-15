@@ -58,7 +58,6 @@ internal static class Constants
     internal static class CustomGroups
     {
         internal const string FileGroups = "com.dmnv.perun.groups.json";
-        internal const string FileBadSuffix = ".bad";
 
         internal const string LabelNeedMember = "Add at least one member";
         internal const string LabelTooManyGroups = "Too many saved groups ({0}); delete one first";

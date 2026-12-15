@@ -145,7 +145,7 @@ internal static class CustomGroups
             for (int i = 0; i < (group.Members?.Count ?? 0); i++)
             {
                 SavedMember member = group.Members[i];
-                if (member == null || string.IsNullOrEmpty(member.Role) || !Enum.TryParse(member.Role, true, out WildSpawnType role))
+                if (member == null || string.IsNullOrEmpty(member.Role) || !BossPresets.TryRole(member.Role, out WildSpawnType role))
                 {
                     problems.Add(string.Format(LabelRoleSkipped, group.Name, member?.Role));
                     continue;
@@ -175,7 +175,7 @@ internal static class CustomGroups
     {
         try
         {
-            File.WriteAllText(FilePath, Serialize(all));
+            SavedFile.Write(FilePath, Serialize(all));
         }
         catch (Exception ex)
         {
@@ -206,16 +206,8 @@ internal static class CustomGroups
         }
         catch (Exception ex)
         {
-            string aside = FilePath + FileBadSuffix;
-            Plugin.Log.LogWarning($"Saved groups could not be read ({ex.Message}); the file was copied to {aside}");
-            try
-            {
-                File.Copy(FilePath, aside, true);
-            }
-            catch (Exception copy)
-            {
-                Plugin.Log.LogWarning($"Saved groups: copying the unreadable file failed: {copy.Message}");
-            }
+            Plugin.Log.LogWarning($"Saved groups could not be read: {ex.Message}");
+            SavedFile.SetAside(FilePath);
             return new List<GroupPlan>();
         }
     }
