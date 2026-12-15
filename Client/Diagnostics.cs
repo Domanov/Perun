@@ -9,6 +9,7 @@ using Comfort.Common;
 using EFT;
 using Perun.Client.Compat;
 using UnityEngine;
+using static Perun.Client.Constants.Diagnostics;
 
 namespace Perun.Client;
 
@@ -16,7 +17,7 @@ namespace Perun.Client;
 internal static class Diagnostics
 {
     private static bool _setupLogged;
-    private static GameWorld _raidLogged;
+    private static int _raidLoggedId;
 
     public static void Tick(ConfigFile config)
     {
@@ -32,11 +33,11 @@ internal static class Diagnostics
         }
 
         GameWorld world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
-        if (world == null || ReferenceEquals(world, _raidLogged) || world.MainPlayer == null || world.MainPlayer is HideoutPlayer)
+        if (world == null || world.GetInstanceID() == _raidLoggedId || world.MainPlayer == null || world.MainPlayer is HideoutPlayer)
         {
             return;
         }
-        _raidLogged = world;
+        _raidLoggedId = world.GetInstanceID();
         Plugin.Log.LogInfo(Raid(world));
     }
 
@@ -58,7 +59,7 @@ internal static class Diagnostics
         text.AppendLine("  Perun settings:");
         foreach (ConfigEntryBase entry in config.Select(pair => pair.Value).OrderBy(e => e.Definition.Section).ThenBy(e => e.Definition.Key))
         {
-            string value = entry.Definition.Key.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0
+            string value = entry.Definition.Key.IndexOf(MatchPassword, StringComparison.OrdinalIgnoreCase) >= 0
                 ? (string.IsNullOrEmpty(entry.BoxedValue as string) ? "(empty)" : "(set)")
                 : entry.GetSerializedValue();
             text.AppendLine($"    [{entry.Definition.Section}] {entry.Definition.Key} = {value}");

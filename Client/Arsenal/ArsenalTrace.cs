@@ -7,6 +7,7 @@ using EFT;
 using EFT.InventoryLogic;
 using Perun.Client.Mode;
 using UnityEngine;
+using static Perun.Client.Arsenal.Constants.ArsenalTrace;
 
 namespace Perun.Client.Arsenal;
 
@@ -39,9 +40,9 @@ internal static class ArsenalTrace
         }
     }
 
-    public static string Name(Player unit) => unit?.Profile?.Nickname ?? "?";
+    private static string Name(Player unit) => unit?.Profile?.Nickname ?? LabelUnknown;
 
-    public static string Item(Item item) => item == null ? "none" : $"{item.ShortName.Localized()} ({item.TemplateId}, {item.Id})";
+    public static string Item(Item item) => item == null ? LabelNone : $"{item.ShortName.Localized()} ({item.TemplateId}, {item.Id})";
 
     public static void Watch(Player unit, string reason)
     {
@@ -114,17 +115,17 @@ internal static class ArsenalTrace
 
     private static string Signature(Player unit) => Hands(unit) + "|" + Animators(unit, false);
 
-    public static string Hands(Player unit)
+    private static string Hands(Player unit)
     {
         if (unit == null)
         {
-            return "no unit";
+            return LabelNoUnit;
         }
         try
         {
             StringBuilder text = new();
             var hands = unit.HandsController;
-            text.Append("hands ").Append(hands == null ? "null" : hands.GetType().Name);
+            text.Append("hands ").Append(hands == null ? LabelNullType : hands.GetType().Name);
             Item held = hands?.Item;
             text.Append(" item ").Append(Item(held));
             if (held != null)
@@ -133,7 +134,7 @@ internal static class ArsenalTrace
             }
             if (hands is Player.FirearmController firearm)
             {
-                text.Append(" op ").Append(firearm.CurrentOperation?.GetType().Name ?? "-");
+                text.Append(" op ").Append(firearm.CurrentOperation?.GetType().Name ?? LabelDash);
                 text.Append(firearm.IsInRemoveOperation() ? " removing" : "");
             }
             BotOwner bot = unit.AIData?.BotOwner;
@@ -155,17 +156,17 @@ internal static class ArsenalTrace
         }
     }
 
-    private static string SlotWeapon(Player unit, EquipmentSlot slot) => ArsenalOps.InSlot(unit, slot)?.ShortName.Localized() ?? "-";
+    private static string SlotWeapon(Player unit, EquipmentSlot slot) => ArsenalOps.InSlot(unit, slot)?.ShortName.Localized() ?? LabelDash;
 
-    public static string Where(Player unit, Item item)
+    private static string Where(Player unit, Item item)
     {
         if (item.CurrentAddress == null)
         {
-            return "nowhere";
+            return LabelNowhere;
         }
         InventoryEquipment equipment = unit.InventoryController?.Inventory?.Equipment;
         bool owned = equipment != null && equipment.GetAllItems().Contains(item);
-        return owned ? item.CurrentAddress.ToString() : $"NOT IN THE UNIT'S INVENTORY ({item.CurrentAddress})";
+        return owned ? item.CurrentAddress.ToString() : $"{LabelNotInInventory} ({item.CurrentAddress})";
     }
 
     private static string Animators(Player unit, bool times)
@@ -173,7 +174,7 @@ internal static class ArsenalTrace
         Array all = Compat.Animators.All(unit);
         if (all == null)
         {
-            return "unavailable";
+            return LabelUnavailable;
         }
         StringBuilder text = new();
         for (int i = 0; i < all.Length; i++)
@@ -182,13 +183,13 @@ internal static class ArsenalTrace
             text.Append(i == 0 ? "" : " ; ").Append('#').Append(i).Append(' ');
             if (animator == null)
             {
-                text.Append("none");
+                text.Append(LabelNone);
                 continue;
             }
-            text.Append(animator.enabled ? "on" : "OFF");
+            text.Append(animator.enabled ? LabelOn : LabelOff);
             if (!animator.isActiveAndEnabled)
             {
-                text.Append(" inactive");
+                text.Append(LabelInactive);
                 continue;
             }
             if (times)

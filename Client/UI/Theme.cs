@@ -1,4 +1,6 @@
 using UnityEngine;
+using static Perun.Client.UI.Constants.Markup;
+using static Perun.Client.UI.Constants.Theme;
 
 namespace Perun.Client.UI;
 
@@ -31,6 +33,10 @@ internal static class Theme
     public static GUIStyle BarTextRight { get; private set; }
     public static GUIStyle Toast { get; private set; }
 
+    public static readonly GUILayoutOption[] ExpandWidthOptions = { GUILayout.ExpandWidth(true) };
+    public static readonly GUILayoutOption[] ExpandHeightOptions = { GUILayout.ExpandHeight(true) };
+    public static readonly GUILayoutOption[] CloseButtonOptions = { GUILayout.Width(28f) };
+
     private static Texture2D _panel;
     private static readonly string[] Percents = new string[101];
     private static readonly string[] Degrees = new string[201];
@@ -46,7 +52,7 @@ internal static class Theme
     public static string Celsius(float value)
     {
         int index = Mathf.Clamp(Mathf.RoundToInt(value), -100, 100) + 100;
-        return Degrees[index] ??= (index - 100) + " °C";
+        return Degrees[index] ??= (index - 100) + CelsiusSuffix;
     }
 
     public static string Time(float hours)
@@ -62,9 +68,21 @@ internal static class Theme
         int index = Mathf.RoundToInt(factor * 2f);
         if (index < 0 || index >= Factors.Length)
         {
-            return $"×{factor:0.#}";
+            return $"{GlyphTimes}{factor:0.#}";
         }
-        return Factors[index] ??= $"×{index / 2f:0.#}";
+        return Factors[index] ??= $"{GlyphTimes}{index / 2f:0.#}";
+    }
+
+    public static string SearchField(string text, string controlName, string placeholder, int maxLength)
+    {
+        GUI.SetNextControlName(controlName);
+        text = GUILayout.TextField(text ?? "", maxLength, Search);
+        if (string.IsNullOrEmpty(text) && GUI.GetNameOfFocusedControl() != controlName && Event.current.type == EventType.Repaint)
+        {
+            Rect field = GUILayoutUtility.GetLastRect();
+            GUI.Label(new Rect(field.x + 6f, field.y + 3f, field.width, field.height), placeholder, Small);
+        }
+        return text;
     }
 
     public static void Ensure()

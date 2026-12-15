@@ -6,6 +6,7 @@ using EFT;
 using Perun.Client.Units;
 using UnityEngine;
 using static Perun.Client.UI.Constants.GroupsPanel;
+using static Perun.Client.UI.Constants.Markup;
 
 namespace Perun.Client.UI;
 
@@ -115,13 +116,7 @@ internal sealed class GroupsPanel
             RefreshStatus();
         }
 
-        GUI.SetNextControlName(ControlSearch);
-        _search = GUILayout.TextField(_search ?? "", 40, Theme.Search);
-        if (string.IsNullOrEmpty(_search) && GUI.GetNameOfFocusedControl() != ControlSearch && Event.current.type == EventType.Repaint)
-        {
-            Rect field = GUILayoutUtility.GetLastRect();
-            GUI.Label(new Rect(field.x + 6f, field.y + 3f, field.width, field.height), LabelSearchGroups, Theme.Small);
-        }
+        _search = Theme.SearchField(_search, ControlSearch, LabelSearchGroups, 40);
 
         _list.Plan(_rows.Count, _scroll);
         _scroll = GUILayout.BeginScrollView(_scroll, false, true, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.ExpandHeight(true));
@@ -257,7 +252,7 @@ internal sealed class GroupsPanel
         {
             if (needle.Length == 0 || Matches(plan, needle))
             {
-                _rows.Add(new Row { Plan = plan, Text = RowText(plan), Count = $"<color=#7f8a95>{plan.CountText}</color>" });
+                _rows.Add(new Row { Plan = plan, Text = RowText(plan), Count = $"{MarkupColorOpen}{ColorMuted}>{plan.CountText}{MarkupColorEnd}" });
             }
         }
         int found = _rows.Count - header;
@@ -270,7 +265,7 @@ internal sealed class GroupsPanel
         {
             _rows.RemoveRange(header, found);
         }
-        _rows.Insert(header, new Row { Section = title, Text = $"{(collapsed ? "▸" : "▾")} {title}  <color=#7f8a95>{found}</color>" });
+        _rows.Insert(header, new Row { Section = title, Text = $"{(collapsed ? GlyphCollapsed : GlyphExpanded)} {title}  {MarkupColorOpen}{ColorMuted}>{found}{MarkupColorEnd}" });
     }
 
     private static bool Matches(GroupPlan plan, string needle)
@@ -299,13 +294,11 @@ internal sealed class GroupsPanel
 
     private static string RowText(GroupPlan plan)
     {
-        string color = Hex(plan.Leader.Role);
+        string color = BotKinds.Hex(plan.Leader.Role);
         int others = plan.Members.Count - 1;
         string tail = others == 0 ? LabelAlone : others == 1 ? "+ " + SpawnNames.Of(plan.Members[plan.LeaderIndex == 0 ? 1 : 0].Role) : string.Format(LabelMoreKinds, others);
-        return $"<color={color}>{plan.Name}</color>  <color=#7f8a95>{tail}</color>";
+        return $"{MarkupColorOpen}{color}>{plan.Name}{MarkupColorEnd}  {MarkupColorOpen}{ColorMuted}>{tail}{MarkupColorEnd}";
     }
-
-    private static string Hex(WildSpawnType role) => BotKinds.Hex(BotKinds.Classify(role, HostilityRules.SideOf(role)));
 
     private void RefreshStatus()
     {
@@ -388,13 +381,13 @@ internal sealed class GroupsPanel
             {
                 b.Append('\n');
             }
-            b.Append(n == 0 ? "<color=#ffc847>♛</color> " : "   ");
-            b.Append(MarkupColorOpen).Append(Hex(member.Role)).Append('>').Append(SpawnNames.Of(member.Role)).Append("</color>");
+            b.Append(n == 0 ? MarkupColorOpen + ColorAccent + ">" + GlyphCrown + MarkupColorEnd + " " : "   ");
+            b.Append(MarkupColorOpen).Append(BotKinds.Hex(member.Role)).Append('>').Append(SpawnNames.Of(member.Role)).Append(MarkupColorEnd);
             if (n > 0 || member.Max > 1)
             {
-                b.Append(" ×").Append(member.CountText);
+                b.Append(" " + GlyphTimes).Append(member.CountText);
             }
-            b.Append("  <color=#7f8a95>").Append(forced ?? member.Difficulty).Append("</color>");
+            b.Append("  " + MarkupColorOpen + ColorMuted + ">").Append(forced ?? member.Difficulty).Append(MarkupColorEnd);
             if (n > 0 && member.Role != leader)
             {
                 string badge = HostilityRules.Badge(Hostility.Between(leader, leaderSide, member.Role, HostilityRules.SideOf(member.Role)));
@@ -410,7 +403,7 @@ internal sealed class GroupsPanel
         }
         else if (plan.Maps.Count > 0)
         {
-            b.Append("\n<color=#7f8a95>").Append(plan.Faction ?? LabelSptSource).Append(" · ").Append(string.Join(", ", plan.Maps)).Append("</color>");
+            b.Append("\n" + MarkupColorOpen + ColorMuted + ">").Append(plan.Faction ?? LabelSptSource).Append(SeparatorDot).Append(string.Join(", ", plan.Maps)).Append(MarkupColorEnd);
         }
         _summary = b.ToString();
     }

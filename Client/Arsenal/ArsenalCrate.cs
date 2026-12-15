@@ -18,7 +18,7 @@ internal static class ArsenalCrate
     {
         get
         {
-            if (_grid == null || !ReferenceEquals(_world, Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null))
+            if (_grid == null || !ReferenceEquals(_world, CurrentWorld()))
             {
                 return 0;
             }
@@ -33,9 +33,11 @@ internal static class ArsenalCrate
 
     public static bool IsOpen { get; private set; }
 
+    private static GameWorld CurrentWorld() => Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
+
     private static bool Ensure()
     {
-        GameWorld world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
+        GameWorld world = CurrentWorld();
         if (!ReferenceEquals(world, _world))
         {
             Forget();
@@ -67,7 +69,7 @@ internal static class ArsenalCrate
         }
         Grid grid = _grid;
         await ArsenalOps.Load(tree);
-        if (!ReferenceEquals(grid, _grid) || !ReferenceEquals(_world, Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null))
+        if (!ReferenceEquals(grid, _grid) || !ReferenceEquals(_world, CurrentWorld()))
         {
             return ArsenalResult.Cancelled();
         }
@@ -83,7 +85,7 @@ internal static class ArsenalCrate
     public static void Snapshot(List<Item> into)
     {
         into.Clear();
-        if (_grid == null || !ReferenceEquals(_world, Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null))
+        if (_grid == null || !ReferenceEquals(_world, CurrentWorld()))
         {
             return;
         }

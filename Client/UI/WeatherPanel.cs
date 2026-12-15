@@ -6,6 +6,7 @@ using EFT.Weather;
 using Perun.Client.World;
 using UnityEngine;
 using static Perun.Client.UI.Constants.WeatherPanel;
+using static Perun.Client.UI.Constants.Markup;
 
 namespace Perun.Client.UI;
 
@@ -93,12 +94,12 @@ internal sealed class WeatherPanel
             bool open = item == _open;
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button((open ? "▾ " : "▸ ") + item.Name, open ? Theme.RowSelected : Theme.Row))
+            if (GUILayout.Button(open ? item.OpenLabel : item.ClosedLabel, open ? Theme.RowSelected : Theme.Row))
             {
                 _pendingOpen = item;
                 _pendingToggle = true;
             }
-            if (GUILayout.Button("✕", Theme.Button, GUILayout.Width(26f)))
+            if (GUILayout.Button(GlyphClose, Theme.Button, GUILayout.Width(26f)))
             {
                 _pendingRemove = item;
             }
@@ -114,12 +115,12 @@ internal sealed class WeatherPanel
             GUI.enabled = weather != null;
             if (GUILayout.Button(ChipApply, Theme.Button))
             {
-                Apply(item, controller, weather, null);
+                Apply(item, weather, null);
             }
             GUI.enabled = weather != null && clock != null && item.Hour >= 0f;
             if (GUILayout.Button(ChipApplyTime, Theme.Button))
             {
-                Apply(item, controller, weather, clock);
+                Apply(item, weather, clock);
             }
             GUI.enabled = true;
             GUILayout.EndHorizontal();
@@ -148,12 +149,12 @@ internal sealed class WeatherPanel
 
         snapshot.Map = world != null ? world.LocationId : "";
         snapshot.SavedAt = DateTime.Now;
-        snapshot.Name = $"{Kind(snapshot)} · {MapName(snapshot.Map)}{time}";
+        snapshot.Name = $"{Kind(snapshot)}{SeparatorDot}{MapName(snapshot.Map)}{time}";
         WeatherSnapshots.Add(snapshot);
         Plugin.Log.LogInfo($"Weather saved: {snapshot.Name} ({WeatherSnapshots.Describe(snapshot).Replace('\n', ' ')})");
     }
 
-    private void Apply(WeatherSnapshot snapshot, WeatherController controller, WeatherDebug weather, GameDateTime clock)
+    private void Apply(WeatherSnapshot snapshot, WeatherDebug weather, GameDateTime clock)
     {
         WorldEnvironment.EnableCustom();
         WeatherSnapshots.ApplyTo(snapshot, weather);
@@ -294,13 +295,13 @@ internal sealed class WeatherPanel
         }
 
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button(LabelClear, Theme.Button)) Preset(controller, weather, -1f, 0f, 0f, 0f, 0.1f);
-        if (GUILayout.Button(LabelCloudy, Theme.Button)) Preset(controller, weather, 0.4f, 0.01f, 0f, 0f, 0.3f);
-        if (GUILayout.Button(LabelRain, Theme.Button)) Preset(controller, weather, 0.8f, 0.02f, 0.6f, 0.1f, 0.5f);
+        if (GUILayout.Button(LabelClear, Theme.Button)) Preset(weather, -1f, 0f, 0f, 0f, 0.1f);
+        if (GUILayout.Button(LabelCloudy, Theme.Button)) Preset(weather, 0.4f, 0.01f, 0f, 0f, 0.3f);
+        if (GUILayout.Button(LabelRain, Theme.Button)) Preset(weather, 0.8f, 0.02f, 0.6f, 0.1f, 0.5f);
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button(LabelStorm, Theme.Button)) Preset(controller, weather, 1f, 0.03f, 1f, 1f, 0.9f);
-        if (GUILayout.Button(LabelFog, Theme.Button)) Preset(controller, weather, 0.3f, 0.2f, 0f, 0f, 0.05f);
+        if (GUILayout.Button(LabelStorm, Theme.Button)) Preset(weather, 1f, 0.03f, 1f, 1f, 0.9f);
+        if (GUILayout.Button(LabelFog, Theme.Button)) Preset(weather, 0.3f, 0.2f, 0f, 0f, 0.05f);
         if (GUILayout.Button(LabelNatural, Theme.Button)) WorldEnvironment.DisableCustom();
         GUILayout.EndHorizontal();
 
@@ -372,16 +373,16 @@ internal sealed class WeatherPanel
 
     private static bool FogSlider(ref float fog)
     {
-        float amount = Mathf.Sqrt(Mathf.Clamp01((fog - 0.001f) / 0.254f));
+        float amount = WeatherSnapshots.FogToSlider(fog);
         if (!Slider(LabelFog, ref amount, 0f, 1f, Theme.Percent(Mathf.RoundToInt(amount * 100f))))
         {
             return false;
         }
-        fog = 0.001f + amount * amount * 0.254f;
+        fog = WeatherSnapshots.SliderToFog(amount);
         return true;
     }
 
-    private static void Preset(WeatherController controller, WeatherDebug weather, float clouds, float fog, float rain, float lightning, float wind)
+    private static void Preset(WeatherDebug weather, float clouds, float fog, float rain, float lightning, float wind)
     {
         WorldEnvironment.EnableCustom();
 

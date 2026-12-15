@@ -18,6 +18,8 @@ internal static class OrbitCompat
     private static FieldInfo _agentBot;
     private static Func<string, bool> _isDormant;
     private static object _hidden;
+    private static BotOwner _cachedBot;
+    private static object _cachedAgent;
 
     public static void Enable()
     {
@@ -104,16 +106,33 @@ internal static class OrbitCompat
         {
             return;
         }
+        if (!ReferenceEquals(_cachedBot, bot))
+        {
+            _cachedBot = bot;
+            _cachedAgent = null;
+        }
+        if (_cachedAgent != null)
+        {
+            int cached = agents.IndexOf(_cachedAgent);
+            if (cached >= 0)
+            {
+                __state = cached;
+                _hidden = _cachedAgent;
+                agents.RemoveAt(cached);
+                return;
+            }
+        }
         for (int i = 0; i < agents.Count; i++)
         {
             if (ReferenceEquals(_agentBot.GetValue(agents[i]), bot))
             {
                 __state = i;
-                _hidden = agents[i];
+                _hidden = _cachedAgent = agents[i];
                 agents.RemoveAt(i);
                 return;
             }
         }
+        _cachedAgent = null;
     }
 
     private static Exception RestorePossessed(object __0, int __state, Exception __exception)

@@ -13,18 +13,26 @@ namespace Perun.Fika;
 internal sealed class FikaBridge : IGameMasterLink
 {
     private const DeliveryMethod Reliable = DeliveryMethod.ReliableOrdered;
+    // The level this build speaks; the hello announces it.
     private const byte Protocol = 7;
+    // Environment broadcasts go to peers at this level and up.
     private const byte EnvironmentProtocol = 2;
+    // Game master claims need a host at this level and up.
     private const byte GameMasterProtocol = 3;
+    // Player action packets go to peers at this level and up.
     private const byte PlayerActionProtocol = 4;
+    // Peers at this level and up authenticate with a token (see HostAuth).
     private const byte AuthProtocol = HostAuth.AuthProtocol;
+    // Peers at this level and up get an auth acknowledgement.
     private const byte AckProtocol = 6;
+    // Group features need a host at this level and up.
     private const byte GroupProtocol = 7;
     private const int MaxRejectLogs = 5;
     private const float HelloRetrySeconds = 2f;
     private const int MaxHelloAttempts = 10;
     private const float WeatherSendInterval = 0.1f;
     private const float StatusInterval = 0.25f;
+    private const float StatusHeartbeat = 1f;
     private const int MaxPasswordFailures = 5;
     private const float LockoutSeconds = 60f;
 
@@ -40,6 +48,10 @@ internal sealed class FikaBridge : IGameMasterLink
     private float _nextHelloAt;
     private float _nextWeatherAt;
     private float _nextStatusAt;
+    private float _lastStatusSentAt;
+    private bool _statusSent;
+    private PerunStatus _status = new();
+    private PerunStatus _sentStatus = new();
     private PerunWeather? _sentWeather;
     private PerunWeather? _pendingWeather;
     private PerunTimePacket? _pendingTime;
@@ -294,7 +306,7 @@ internal sealed class FikaBridge : IGameMasterLink
         _manager.SendData(ref gunner, Reliable, false);
         PerunSpawnPacket crowd = new() { Role = (int)EFT.WildSpawnType.assault, Difficulty = (int)BotDifficulty.normal, Count = 500, Position = Vector3.zero };
         _manager.SendData(ref crowd, Reliable, false);
-        PerunOrderPacket unknown = new() { Kind = 99, Ids = new string[0], Point = Vector3.zero };
+        PerunOrderPacket unknown = new() { Kind = 99, Ids = System.Array.Empty<string>(), Point = Vector3.zero };
         _manager.SendData(ref unknown, Reliable, false);
         Plugin.Log.LogWarning("Sent four malformed game master requests to the host (NaN spawn, BTR gunner, 500 bots, order kind 99)");
     }
@@ -411,6 +423,24 @@ internal sealed class FikaBridge : IGameMasterLink
     {
         packet.Token = _tokens.TryGetValue(peer, out ulong token) ? token : 0;
         _manager.SendDataToPeer(ref packet, Reliable, peer);
+    }
+
+    private void Broadcast<T>(byte minimumProtocol, ref T packet) where T : struct, INetSerializable, IHostPacket
+    {
+        foreach (NetPeer peer in Peers(minimumProtocol))
+        {
+            SendTo(peer, ref packet);
+        }
+    }
+
+    private bool SendToCapable<T>(ref T packet) where T : struct, INetSerializable, IHostPacket
+    {
+        List<NetPeer> peers = Peers(PlayerActionProtocol);
+        foreach (NetPeer peer in peers)
+        {
+            SendTo(peer, ref packet);
+        }
+        return peers.Count > 0;
     }
 
     private bool FromHost(ulong token, string what)
@@ -587,7 +617,7 @@ internal sealed class FikaBridge : IGameMasterLink
         _nextStatusAt = 0f;
         PerunHost.Protect(_gameMasterId);
         Plugin.Log.LogInfo($"{PerunHost.NameOf(_gameMasterId)} (peer {peer.Id}) is now the game master");
-        Answer(peer, true, "");
+        Answer(peer, true, string.Empty);
     }
 
     private void Answer(NetPeer peer, bool granted, string message)
@@ -720,6 +750,7 @@ internal sealed class FikaBridge : IGameMasterLink
         Plugin.Log.LogInfo($"{PerunHost.NameOf(_gameMasterId)} is no longer the game master ({reason})");
         _gameMaster = null;
         _gameMasterId = null;
+        _statusSent = false;
         PerunHost.Unprotect();
     }
 
@@ -730,9 +761,19 @@ internal sealed class FikaBridge : IGameMasterLink
             return;
         }
 
+        bool forced = _nextStatusAt == 0f;
         _nextStatusAt = now + StatusInterval;
-        PerunStatusPacket packet = new() { Status = PerunHost.BuildStatus() };
+        PerunHost.BuildStatus(_status);
+        if (!forced && _statusSent && now - _lastStatusSentAt < StatusHeartbeat && _status.SameAs(_sentStatus))
+        {
+            return;
+        }
+
+        PerunStatusPacket packet = new() { Status = _status };
         SendTo(_gameMaster, ref packet);
+        _lastStatusSentAt = now;
+        _statusSent = true;
+        (_status, _sentStatus) = (_sentStatus, _status);
     }
 
     private void SendTimeRequest(DateTime time, float speed)
@@ -810,10 +851,7 @@ internal sealed class FikaBridge : IGameMasterLink
 
         _sentWeather = weather;
         PerunWeatherPacket packet = new() { Weather = weather };
-        foreach (NetPeer peer in Peers(EnvironmentProtocol))
-        {
-            SendTo(peer, ref packet);
-        }
+        Broadcast(EnvironmentProtocol, ref packet);
     }
 
     private void BroadcastPause(bool paused)
@@ -824,10 +862,7 @@ internal sealed class FikaBridge : IGameMasterLink
         }
 
         PerunPausePacket packet = new() { Paused = paused };
-        foreach (NetPeer peer in Peers(0))
-        {
-            SendTo(peer, ref packet);
-        }
+        Broadcast(0, ref packet);
     }
 
     private void BroadcastTime(DateTime time, float speed)
@@ -838,10 +873,7 @@ internal sealed class FikaBridge : IGameMasterLink
         }
 
         PerunTimePacket packet = new() { Time = time.ToBinary(), Speed = speed };
-        foreach (NetPeer peer in Peers(EnvironmentProtocol))
-        {
-            SendTo(peer, ref packet);
-        }
+        Broadcast(EnvironmentProtocol, ref packet);
     }
 
     private void SendHeal(string profileId)
@@ -852,15 +884,9 @@ internal sealed class FikaBridge : IGameMasterLink
         }
 
         PerunHealPacket packet = new() { ProfileId = profileId };
-        List<NetPeer> peers = Peers(PlayerActionProtocol);
-        if (peers.Count == 0)
+        if (!SendToCapable(ref packet))
         {
             Plugin.Log.LogWarning($"Can't heal {PerunHost.NameOf(profileId)}: no player has a Perun bridge that supports healing");
-            return;
-        }
-        foreach (NetPeer peer in peers)
-        {
-            SendTo(peer, ref packet);
         }
     }
 
@@ -872,15 +898,9 @@ internal sealed class FikaBridge : IGameMasterLink
         }
 
         PerunTeleportPacket packet = new() { ProfileId = profileId, Position = position };
-        List<NetPeer> peers = Peers(PlayerActionProtocol);
-        if (peers.Count == 0)
+        if (!SendToCapable(ref packet))
         {
             Plugin.Log.LogWarning($"Can't teleport {PerunHost.NameOf(profileId)}: no player has a Perun bridge that supports it");
-            return;
-        }
-        foreach (NetPeer peer in peers)
-        {
-            SendTo(peer, ref packet);
         }
     }
 
@@ -956,6 +976,7 @@ internal sealed class FikaBridge : IGameMasterLink
         _nextHelloAt = 0f;
         _nextWeatherAt = 0f;
         _nextStatusAt = 0f;
+        _statusSent = false;
         _sentWeather = null;
         _pendingWeather = null;
         _pendingTime = null;

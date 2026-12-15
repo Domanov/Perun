@@ -3,7 +3,6 @@ using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using Perun.Client.Units;
 using UnityEngine;
-using UnityEngine.AI;
 using static Perun.Client.Orders.Constants.PerunEscortLayer;
 
 namespace Perun.Client.Orders;
@@ -58,6 +57,7 @@ public class PerunEscortLogic : CustomLogic
 {
     private const float Spacing = 1.8f;
     private const float Arrive = 1f;
+    private const float SnapRadius = 2f;
     private const float AheadSlack = 1f;
     private const float BehindSlack = 6f;
     private const float SlowSpeed = 0.35f;
@@ -162,7 +162,7 @@ public class PerunEscortLogic : CustomLogic
 
         Vector3 offset = Formation.Wedge(Mathf.Max(BotOwner.BotFollower.Index, 0) + 1, Spacing, _heading);
         Vector3 slot = destination + offset;
-        _target = NavMesh.SamplePosition(slot, out NavMeshHit hit, 2f, NavMesh.AllAreas) ? hit.position : destination;
+        _target = Units.NavSnap.Snap(slot, destination, SnapRadius);
         _lag = -Vector3.Dot(offset, _heading);
 
         _planned = true;

@@ -114,7 +114,7 @@ internal sealed class GroupDraft
         return new GroupPlan(GroupSource.Custom, _name.Trim(), members, null, Leader);
     }
 
-    private static int Clamp(int count) => count < 1 ? 1 : count > MaxCount ? MaxCount : count;
+    internal static int Clamp(int count) => count < 1 ? 1 : count > MaxCount ? MaxCount : count;
 
     private void Changed()
     {

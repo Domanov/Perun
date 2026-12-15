@@ -21,7 +21,8 @@ internal static class ControlScreenEffects
         {
             return;
         }
-        foreach (EffectsController effects in UnityEngine.Object.FindObjectsOfType<EffectsController>(true))
+        EffectsController[] all = FindEffects();
+        foreach (EffectsController effects in all)
         {
             if (effects == null)
             {
@@ -40,8 +41,10 @@ internal static class ControlScreenEffects
             EffectsPlayerField.SetValue(effects, player);
             Show(effects, player);
         }
-        MatchGlasses(player);
+        MatchGlasses(player, all);
     }
+
+    private static EffectsController[] FindEffects() => UnityEngine.Object.FindObjectsOfType<EffectsController>(true);
 
     private static readonly FieldInfo DeathFadeField = Reflect.Field(Feature.ControlScreenEffects, typeof(EffectsController), FieldDeathFade);
     private static readonly FieldInfo BlurField = Reflect.Field(Feature.ControlScreenEffects, typeof(EffectsController), FieldBlur);
@@ -73,7 +76,8 @@ internal static class ControlScreenEffects
         {
             return;
         }
-        foreach (EffectsController effects in UnityEngine.Object.FindObjectsOfType<EffectsController>(true))
+        EffectsController[] all = FindEffects();
+        foreach (EffectsController effects in all)
         {
             if (effects == null)
             {
@@ -86,7 +90,7 @@ internal static class ControlScreenEffects
             }
             Clear(effects);
         }
-        MatchGlasses(null);
+        MatchGlasses(null, all);
     }
 
     private static void Unsubscribe(EffectsController effects, Player player)
@@ -138,6 +142,18 @@ internal static class ControlScreenEffects
     // last values on the camera, so the next body inherited them. The fade is run to its end at once instead.
     private const int FadeSteps = 1200;
 
+    private static readonly Dictionary<Type, FieldInfo> StimulatorBuffsFields = new();
+
+    private static FieldInfo StimulatorBuffsField(Type type)
+    {
+        if (!StimulatorBuffsFields.TryGetValue(type, out FieldInfo field))
+        {
+            field = type.GetField(FieldStimulatorBuffs, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            StimulatorBuffsFields[type] = field;
+        }
+        return field;
+    }
+
     private static void Clear(EffectsController effects)
     {
         if (effects == null || AccumulatorsField?.GetValue(effects) is not IList accumulators)
@@ -158,7 +174,7 @@ internal static class ControlScreenEffects
                     accumulator.DeleteEffect(effect);
                     cleared++;
                 }
-                if (accumulator.GetType().GetField(FieldStimulatorBuffs, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(accumulator) is IList buffs && buffs.Count > 0)
+                if (StimulatorBuffsField(accumulator.GetType())?.GetValue(accumulator) is IList buffs && buffs.Count > 0)
                 {
                     buffs.Clear();
                     cleared++;
@@ -191,7 +207,9 @@ internal static class ControlScreenEffects
         }
     }
 
-    public static void MatchGlasses(Player player)
+    public static void MatchGlasses(Player player) => MatchGlasses(player, FindEffects());
+
+    private static void MatchGlasses(Player player, EffectsController[] all)
     {
         bool wearing = false;
         Visors glasses = null;
@@ -199,7 +217,7 @@ internal static class ControlScreenEffects
         {
             wearing = player.TryFindGlasses(out glasses);
         }
-        foreach (EffectsController effects in UnityEngine.Object.FindObjectsOfType<EffectsController>(true))
+        foreach (EffectsController effects in all)
         {
             if (effects != null)
             {

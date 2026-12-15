@@ -19,6 +19,21 @@ namespace Perun.Client.Mode;
 internal sealed class PerunMode
 {
     private const float GraceSeconds = 1.5f;
+    private const float FinalApproach = 0.12f;
+    private const float DotRadius = 14f;
+    private const float KillSelfConfirmSeconds = 3f;
+    // The camera waits for the arms just behind the bot's head and ends the zoom a hand's width in front of its face,
+    // so it never sits inside the head or helmet model, which would show their insides.
+    private const float FaceOffset = 0.15f;
+    private const float ZoomOut = 1.5f;
+    // A bot woken from standby has its hands animator running again only from the next frames; taking it over at once
+    // left its weapon swap stuck halfway.
+    private const float WakeDelay = 1f;
+    // The game turns its occlusion culling back on (as the controlled body moves, and from the RTS camera, whose
+    // baked occlusion data is for street level), so it is switched off every frame; the round-robin pass that shows
+    // culled zones again runs every 0.1 s.
+    private const float CullingRefreshInterval = 0.1f;
+    private const int CullingRefreshBudget = 64;
 
     public static bool OwnsCamera { get; private set; }
 
@@ -63,7 +78,6 @@ internal sealed class PerunMode
     private bool _flyingBack;
     private Player _finishWhenArrived;
     private bool _finalApproach;
-    private const float FinalApproach = 0.12f;
     private float _settleUntil;
     private float _settleFrom;
     private readonly (KeyCode key, bool needsCtrl, Action<bool> action)[] _hotkeys;
@@ -168,8 +182,6 @@ internal sealed class PerunMode
 
     public bool WatchingDead => Active && _dead;
 
-    private const float DotRadius = 14f;
-    private const float KillSelfConfirmSeconds = 3f;
     private bool _dead;
     private float _killSelfUntil;
     private bool _killSelfRequested;
@@ -339,7 +351,10 @@ internal sealed class PerunMode
 
         if (Plugin.ToggleKey.Value.IsDown() && !PerunHud.InputBlocked)
         {
-            Log($"toggle key: active={Active} controlling={_takeover.Active}");
+            if (Plugin.Verbose.Value)
+            {
+                Log($"toggle key: active={Active} controlling={_takeover.Active}");
+            }
             if (Controlling)
             {
                 StopControl(null);
@@ -375,6 +390,8 @@ internal sealed class PerunMode
             KillSelf();
             return;
         }
+
+        RefreshCulling();
 
         if (_takeover.Active)
         {
@@ -482,7 +499,7 @@ internal sealed class PerunMode
         }
 
         Player bot = Picker.Selected;
-        if (Compat.OrbitCompat.IsAsleep(bot))
+        if (OrbitCompat.IsAsleep(bot))
         {
             FlyTo(bot);
             Notify(string.Format(LabelOrbitAsleep, bot.Profile?.Nickname));
@@ -495,7 +512,7 @@ internal sealed class PerunMode
         }
         if (loadArms)
         {
-            System.Threading.Tasks.Task load = null;
+            Task load = null;
             try
             {
                 load = ControlHands.Prepare(bot);
@@ -542,10 +559,6 @@ internal sealed class PerunMode
         return new Pose(bot.PlayerBones.Head.position + look * FaceOffset, Quaternion.LookRotation(look));
     }
 
-    // The camera waits for the arms just behind the bot's head and ends the zoom a hand's width in front of its face,
-    // so it never sits inside the head or helmet model, which would show their insides.
-    private const float FaceOffset = 0.15f;
-    private const float ZoomOut = 1.5f;
 
     private static Pose ShoulderPose(Player bot)
     {
@@ -595,9 +608,6 @@ internal sealed class PerunMode
         }
     }
 
-    // A bot woken from standby has its hands animator running again only from the next frames; taking it over at once
-    // left its weapon swap stuck halfway.
-    private const float WakeDelay = 1f;
 
     private static bool Settled(Player bot)
     {
@@ -702,12 +712,20 @@ internal sealed class PerunMode
         }
     }
 
-    private void TickControl()
+
+    private void RefreshCulling()
     {
+        int zoneBudget = 0;
         if (Time.time >= _cullingRefreshAt)
         {
-            _culling.Reinforce(64);
+            _cullingRefreshAt = Time.time + CullingRefreshInterval;
+            zoneBudget = CullingRefreshBudget;
         }
+        _culling.Reinforce(zoneBudget);
+    }
+
+    private void TickControl()
+    {
         Player bot = _takeover.Bot;
         if (bot == null || bot.HealthController == null || !bot.HealthController.IsAlive)
         {
@@ -776,7 +794,10 @@ internal sealed class PerunMode
             }
             _flyingBack = true;
             _flight.Start(_camera.transform, eyes, Camera.CurrentPose, Time.unscaledTime, ZoomOut);
-            Log($"zoom out from {bot.Profile?.Nickname}");
+            if (Plugin.Verbose.Value)
+            {
+                Log($"zoom out from {bot.Profile?.Nickname}");
+            }
         }
         Notify(failed.Count == 0 ? reason ?? string.Format(LabelBackToAi, bot?.Profile?.Nickname) : string.Format(LabelBackToAiFailed, bot?.Profile?.Nickname, failed.Count));
         Plugin.Log.LogInfo("Control: released");

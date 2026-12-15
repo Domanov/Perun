@@ -11,6 +11,7 @@ public class PerunMoveLogic : CustomLogic
     private const float ArriveDistance = 1.2f;
     private const float RepathSeconds = 2f;
     private const float StuckSeconds = 8f;
+    private const float SnapRadius = 2f;
     private const int MaxRepaths = 6;
 
     private const float FollowSpacing = 1.6f;
@@ -225,7 +226,7 @@ public class PerunMoveLogic : CustomLogic
 
     private void GoToSlot(Vector3 slot)
     {
-        Vector3 goal = NavMesh.SamplePosition(slot, out NavMeshHit hit, 2f, NavMesh.AllAreas) ? hit.position : slot;
+        Vector3 goal = Units.NavSnap.Snap(slot, slot, SnapRadius);
         BotOwner.GoToPoint(goal, true, ArriveDistance * 0.8f, false, false);
     }
 

@@ -70,7 +70,7 @@ public sealed class PerunGroupSpawn
         }
         return new PerunGroupSpawn
         {
-            Name = plan.Name ?? "",
+            Name = plan.Name ?? string.Empty,
             Members = members,
             Leader = plan.LeaderChoice ?? -1,
             Difficulty = difficulty.HasValue ? (int)difficulty.Value : -1,
@@ -104,6 +104,48 @@ public sealed class PerunStatus
     public readonly List<PerunJobInfo> Jobs = new();
     public readonly List<string> OurUnits = new();
     public readonly List<PerunOrderInfo> Orders = new();
+
+    public bool SameAs(PerunStatus other)
+    {
+        if (LastResult != other.LastResult || Pending != other.Pending || Alive != other.Alive || Max != other.Max
+            || WatchRole != other.WatchRole || WatchDifficulty != other.WatchDifficulty || ReadyCount != other.ReadyCount
+            || Warming != other.Warming || Jobs.Count != other.Jobs.Count || OurUnits.Count != other.OurUnits.Count
+            || Orders.Count != other.Orders.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < Jobs.Count; i++)
+        {
+            PerunJobInfo a = Jobs[i];
+            PerunJobInfo b = other.Jobs[i];
+            if (a.Title != b.Title || a.IsSpawn != b.IsSpawn || a.Stage != b.Stage || a.Progress != b.Progress
+                || a.Created != b.Created || a.Total != b.Total || a.Elapsed != b.Elapsed)
+            {
+                return false;
+            }
+        }
+
+        for (int i = 0; i < OurUnits.Count; i++)
+        {
+            if (OurUnits[i] != other.OurUnits[i])
+            {
+                return false;
+            }
+        }
+
+        for (int i = 0; i < Orders.Count; i++)
+        {
+            PerunOrderInfo a = Orders[i];
+            PerunOrderInfo b = other.Orders[i];
+            if (a.ProfileId != b.ProfileId || a.Run != b.Run || a.Forced != b.Forced || !a.Destination.Equals(b.Destination))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }
 
 public interface IGameMasterLink
@@ -122,8 +164,6 @@ public static class PerunGameMaster
 {
     public static IGameMasterLink Link { get; set; }
 
-    public static bool IsGameMaster => Commands.Remote != null;
-
     public static void OnClaimResult(bool granted, string message) => Plugin.Mode?.OnClaimResult(granted, message);
 
     public static void OnStatus(PerunStatus status) => (Commands.Remote as RemoteSession)?.Apply(status);
@@ -133,8 +173,6 @@ public static class PerunGameMaster
 
 public static class PerunHost
 {
-
-    private static readonly PerunStatus Status = new();
     private static readonly List<Player> Buffer = new();
     private static readonly Stack<PerunJobInfo> SpareJobs = new();
     private static int _watchRole = -1;
@@ -183,6 +221,9 @@ public static class PerunHost
     {
         AiIgnore.Disable(true);
         _watchRole = -1;
+        _watchDifficulty = 0;
+        _watchCount = 0;
+        SpareJobs.Clear();
         if (WorldPause.Paused)
         {
             WorldPause.Set(false, true);
@@ -262,10 +303,9 @@ public static class PerunHost
         }
     }
 
-    public static PerunStatus BuildStatus()
+    public static void BuildStatus(PerunStatus s)
     {
-        PerunStatus s = Status;
-        s.LastResult = SpawnService.LastResult ?? "";
+        s.LastResult = SpawnService.LastResult ?? string.Empty;
         s.Pending = SpawnService.Pending;
         s.Alive = UnitRegistry.AliveCount;
         s.Max = Plugin.MaxUnits.Value;
@@ -308,7 +348,6 @@ public static class PerunHost
         UnitRegistry.CopyIds(s.OurUnits);
         s.Orders.Clear();
         OrderService.CopyTo(s.Orders);
-        return s;
     }
 
     private static Player Find(string profileId)

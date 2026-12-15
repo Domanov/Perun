@@ -8,7 +8,6 @@ using Comfort.Common;
 using EFT;
 using Perun.Client.Mode;
 using UnityEngine;
-using UnityEngine.AI;
 using static Perun.Client.Units.Constants.SpawnService;
 
 namespace Perun.Client.Units;
@@ -157,12 +156,12 @@ internal static partial class SpawnService
 
             int corePointId = NearestCorePoint(controller, position);
             int slot = 0;
-            leaderData.AddPosition(WedgeSlot(position, slot++, heading, spacing), corePointId);
+            leaderData.AddPosition(NavSnap.WedgeSlot(position, slot++, heading, spacing, SnapRadius), corePointId);
             foreach (BotCreationData data in memberDatas)
             {
                 for (int i = 0; i < data.Count; i++)
                 {
-                    data.AddPosition(WedgeSlot(position, slot++, heading, spacing), corePointId);
+                    data.AddPosition(NavSnap.WedgeSlot(position, slot++, heading, spacing, SnapRadius), corePointId);
                 }
             }
 
@@ -278,16 +277,6 @@ internal static partial class SpawnService
             ActiveJobs.Remove(job);
             EndBusy(lease);
         }
-    }
-
-    private static Vector3 WedgeSlot(Vector3 point, int index, Vector3 heading, float spacing)
-    {
-        if (index == 0)
-        {
-            return point;
-        }
-        Vector3 candidate = point + Formation.Wedge(index, spacing, heading);
-        return NavMesh.SamplePosition(candidate, out NavMeshHit hit, 1.5f, NavMesh.AllAreas) ? hit.position : point;
     }
 
     // A bot taken out of its group in the link view gets a group of its own, set up like a fresh spawn's.

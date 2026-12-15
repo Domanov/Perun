@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using EFT;
 using Perun.Client.Compat;
+using Perun.Client.Units;
 using UnityEngine;
 using static Perun.Client.UI.Constants.BotKinds;
 
@@ -125,4 +126,6 @@ internal static class BotKinds
         }
         return hex;
     }
+
+    public static string Hex(WildSpawnType role) => Hex(Classify(role, HostilityRules.SideOf(role)));
 }

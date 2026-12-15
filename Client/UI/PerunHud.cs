@@ -10,6 +10,7 @@ using Perun.Client.Units;
 using Perun.Client.View;
 using UnityEngine;
 using static Perun.Client.UI.Constants.PerunHud;
+using static Perun.Client.UI.Constants.Markup;
 
 namespace Perun.Client.UI;
 
@@ -34,13 +35,20 @@ internal sealed class PerunHud
     private const float LeftWidth = 290f;
     private const float RightWidth = 340f;
     private const float CardHeight = 206f;
+
+    private static readonly GUILayoutOption[] TitleOptions = { GUILayout.Width(80f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] VisionOptions = { GUILayout.Width(170f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] PauseOptions = { GUILayout.Width(150f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] HideOptions = { GUILayout.Width(90f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] HelpOptions = { GUILayout.Width(100f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] ReturnOptions = { GUILayout.Width(130f), GUILayout.ExpandHeight(true) };
     private const int MaxJobsShown = 3;
     private const float JobHeight = 44f;
     private const int StrikeAreaDotsPerEdge = 12;
     private static readonly Color StrikeAreaColor = new(1f, 0.35f, 0.2f, 0.9f);
     private const float EditorWidth = 640f;
     private const float EditorMinWidth = 480f;
-    private static readonly string[] Spinner = { "◐", "◓", "◑", "◒" };
+    private static readonly string[] Spinner = { SpinnerFrameOne, SpinnerFrameTwo, SpinnerFrameThree, SpinnerFrameFour };
 
     private sealed class LabelCache
     {
@@ -52,10 +60,14 @@ internal sealed class PerunHud
     }
 
     private const float RelationRefresh = 1f;
+    private const float LabelMarginX = 150f;
+    private const float LabelMarginY = 30f;
     private static readonly Color[] AttitudeColors = BuildAttitudeColors();
 
     private readonly Dictionary<Player, LabelCache> _labels = new();
     private readonly GUIContent _measure = new();
+    private string _moreQueued = "";
+    private int _moreQueuedCount = -1;
     private Player _relationSubject;
     private int _relationHostility = -1;
     private int _relationVersion;
@@ -376,29 +388,29 @@ internal sealed class PerunHud
         GUI.Box(rect, GUIContent.none, Theme.Bar);
         GUILayout.BeginArea(new Rect(rect.x + 10f, rect.y + 4f, rect.width - 20f, rect.height - 8f));
         GUILayout.BeginHorizontal();
-        GUILayout.Label(LabelTitle, Theme.Title, GUILayout.Width(80f), GUILayout.ExpandHeight(true));
-        GUILayout.Label(_topInfo, Theme.BarText, GUILayout.ExpandHeight(true));
+        GUILayout.Label(LabelTitle, Theme.Title, TitleOptions);
+        GUILayout.Label(_topInfo, Theme.BarText, Theme.ExpandHeightOptions);
         GUILayout.FlexibleSpace();
 
-        if (GUILayout.Toggle(View.RtsVision.On, View.RtsVision.Label, Theme.Tab, GUILayout.Width(170f), GUILayout.ExpandHeight(true)) != View.RtsVision.On)
+        if (GUILayout.Toggle(View.RtsVision.On, View.RtsVision.Label, Theme.Tab, VisionOptions) != View.RtsVision.On)
         {
             View.RtsVision.Cycle();
         }
 
         bool paused = WorldPause.Paused;
-        if (GUILayout.Toggle(paused, paused ? ChipResume : ChipPause, Theme.Tab, GUILayout.Width(150f), GUILayout.ExpandHeight(true)) != paused)
+        if (GUILayout.Toggle(paused, paused ? ChipResume : ChipPause, Theme.Tab, PauseOptions) != paused)
         {
             _mode.TogglePause();
         }
-        if (GUILayout.Button(ChipHide, Theme.Button, GUILayout.Width(90f), GUILayout.ExpandHeight(true)))
+        if (GUILayout.Button(ChipHide, Theme.Button, HideOptions))
         {
             Hidden = true;
         }
-        if (GUILayout.Toggle(HelpVisible, ChipHelp, Theme.Tab, GUILayout.Width(100f), GUILayout.ExpandHeight(true)) != HelpVisible)
+        if (GUILayout.Toggle(HelpVisible, ChipHelp, Theme.Tab, HelpOptions) != HelpVisible)
         {
             _pendingHelp = true;
         }
-        if (GUILayout.Button(_returnLabel, Theme.DangerButton, GUILayout.Width(130f), GUILayout.ExpandHeight(true)))
+        if (GUILayout.Button(_returnLabel, Theme.DangerButton, ReturnOptions))
         {
             _mode.RequestExit();
         }
@@ -528,7 +540,7 @@ internal sealed class PerunHud
         {
             _pendingTab = (int)AssetTab.Events;
         }
-        if (_dockOpen && GUILayout.Button("✕", Theme.Button, GUILayout.Width(28f)))
+        if (_dockOpen && GUILayout.Button(GlyphClose, Theme.Button, Theme.CloseButtonOptions))
         {
             _pendingClose = true;
         }
@@ -649,7 +661,13 @@ internal sealed class PerunHud
 
         if (jobs.Count > shown)
         {
-            GUI.Label(new Rect(box.x + 12f, box.yMax - 20f, box.width - 24f, 16f), string.Format(LabelMoreQueued, jobs.Count - shown), Theme.Small);
+            int more = jobs.Count - shown;
+            if (more != _moreQueuedCount)
+            {
+                _moreQueuedCount = more;
+                _moreQueued = string.Format(LabelMoreQueued, more);
+            }
+            GUI.Label(new Rect(box.x + 12f, box.yMax - 20f, box.width - 24f, 16f), _moreQueued, Theme.Small);
         }
     }
 
@@ -669,8 +687,8 @@ internal sealed class PerunHud
                 LoadStage.Creating => string.Format(LabelSpawning, job.Created, job.Total),
                 _ => LabelDone
             };
-            string title = job.IsSpawn ? $"<b><color=#ffc847>{job.Title}</color></b>" : string.Format(LabelInAdvance, job.Title);
-            _jobText[slot] = $"{title}  ·  {stage}  <color=#7f8a95>{seconds} s</color>";
+            string title = job.IsSpawn ? $"{MarkupBoldOpen}{MarkupColorOpen}{ColorAccent}>{job.Title}{MarkupColorEnd}{MarkupBoldEnd}" : string.Format(LabelInAdvance, job.Title);
+            _jobText[slot] = $"{title}  ·  {stage}  {MarkupColorOpen}{ColorMuted}>{seconds} s{MarkupColorEnd}";
         }
         return _jobText[slot];
     }
@@ -723,7 +741,7 @@ internal sealed class PerunHud
         {
             if (Commands.TryGetOrder(selected[i], out Vector3 target, out _, out bool forcedOrder) && CursorPicker.ToScreen(camera, target, out Vector2 destination))
             {
-                GUI.Label(new Rect(destination.x - 20f, destination.y - 20f, 40f, 40f), forcedOrder ? "✖" : "✚", _marker);
+                GUI.Label(new Rect(destination.x - 20f, destination.y - 20f, 40f, 40f), forcedOrder ? MarkerForced : MarkerMove, _marker);
             }
         }
 
@@ -731,7 +749,7 @@ internal sealed class PerunHud
         {
             Color tint = Plugin.SelectionColor.Value;
             Rect drag = picker.DragRect;
-            FillRect(drag, new Color(tint.r, tint.g, tint.b, 0.15f));
+            Theme.Rect(drag, new Color(tint.r, tint.g, tint.b, 0.15f));
             FrameRect(drag, 2f, new Color(0f, 0f, 0f, 0.6f), 1f);
             FrameRect(drag, 1.5f, tint, 0f);
         }
@@ -879,7 +897,6 @@ internal sealed class PerunHud
 
     private void DrawWedge(Camera camera, CursorPicker picker, List<Color> colors, bool crown)
     {
-        _dot ??= Dot(32);
         Vector3 anchor = picker.Turning ? picker.TurnAnchor : picker.NavPoint;
         Vector3 heading = Formation.Heading(picker.Turning ? picker.TurnYaw : _mode.Camera.Yaw);
         Color previous = GUI.color;
@@ -891,13 +908,13 @@ internal sealed class PerunHud
             }
             float size = i == 0 ? 16f : 10f;
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(new Rect(screen.x - size / 2f - 2f, screen.y - size / 2f - 2f, size + 4f, size + 4f), _dot);
+            GUI.DrawTexture(new Rect(screen.x - size / 2f - 2f, screen.y - size / 2f - 2f, size + 4f, size + 4f), DotTexture);
             GUI.color = colors[i];
-            GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), _dot);
+            GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), DotTexture);
             if (i == 0 && crown)
             {
                 GUI.color = previous;
-                GUI.Label(new Rect(screen.x - 20f, screen.y - size - 14f, 40f, 20f), "<color=#ffc847>♛</color>", _label);
+                GUI.Label(new Rect(screen.x - 20f, screen.y - size - 14f, 40f, 20f), MarkupColorOpen + ColorAccent + ">" + GlyphCrown + MarkupColorEnd, _label);
             }
         }
         GUI.color = previous;
@@ -968,7 +985,7 @@ internal sealed class PerunHud
         b.Append(LabelUnitsHeader).Append(Commands.AliveCount).Append('/').Append(Commands.MaxUnits);
         if (Commands.Pending > 0)
         {
-            b.Append("  <color=#ffc847>+").Append(Commands.Pending).Append(LabelSpawningTail);
+            b.Append("  " + MarkupColorOpen + ColorAccent + ">+").Append(Commands.Pending).Append(LabelSpawningTail);
         }
         if (WorldPause.Paused)
         {
@@ -991,10 +1008,10 @@ internal sealed class PerunHud
         if (count == 1)
         {
             Player unit = picker.Selected;
-            b.Append(MarkupColorOpen).Append(BotKinds.Hex(BotKinds.Classify(unit))).Append('>').Append(unit.Profile?.Nickname ?? "?").Append("</color>");
+            b.Append(MarkupColorOpen).Append(BotKinds.Hex(BotKinds.Classify(unit))).Append('>').Append(unit.Profile?.Nickname ?? LabelUnknown).Append(MarkupColorEnd);
             if (Commands.IsOurs(unit))
             {
-                b.Append("  <color=#ffc847>★</color>");
+                b.Append("  " + MarkupColorOpen + ColorAccent + ">" + GlyphStar + MarkupColorEnd);
             }
             _cardTitle = b.ToString();
 
@@ -1010,11 +1027,11 @@ internal sealed class PerunHud
             }
             if (_cardHealth <= 100)
             {
-                b.Append(" · ").Append(Theme.Percent(_cardHealth)).Append(LabelHealthSuffix);
+                b.Append(SeparatorDot).Append(Theme.Percent(_cardHealth)).Append(LabelHealthSuffix);
             }
             if (Commands.TryGetOrder(unit, out Vector3 destination, out bool run, out bool forced))
             {
-                b.Append("\n<color=#ffc847>").Append(forced ? LabelForcedMove : run ? LabelRunning : LabelMoving).Append("</color> · ").Append(Mathf.RoundToInt(Vector3.Distance(unit.Position, destination))).Append(LabelMetersToGo);
+                b.Append("\n" + MarkupColorOpen + ColorAccent + ">").Append(forced ? LabelForcedMove : run ? LabelRunning : LabelMoving).Append(MarkupColorEnd).Append(SeparatorDot).Append(Mathf.RoundToInt(Vector3.Distance(unit.Position, destination))).Append(LabelMetersToGo);
             }
             else
             {
@@ -1088,6 +1105,10 @@ internal sealed class PerunHud
 
             Vector3 position = player.Position;
             if ((position - cameraPosition).sqrMagnitude > maxSqr || !CursorPicker.ToScreen(camera, position + Vector3.up * 2.1f, out Vector2 screen))
+            {
+                continue;
+            }
+            if (screen.x < -LabelMarginX || screen.x > Screen.width + LabelMarginX || screen.y < -LabelMarginY || screen.y > Screen.height + LabelMarginY)
             {
                 continue;
             }
@@ -1175,13 +1196,12 @@ internal sealed class PerunHud
 
     private static void DrawRelation(Vector2 center, Color color)
     {
-        _dot ??= Dot(32);
         const float size = 9f;
         Color previous = GUI.color;
         GUI.color = new Color(0f, 0f, 0f, 0.7f);
-        GUI.DrawTexture(new Rect(center.x - size / 2f - 1.5f, center.y - size / 2f - 1.5f, size + 3f, size + 3f), _dot);
+        GUI.DrawTexture(new Rect(center.x - size / 2f - 1.5f, center.y - size / 2f - 1.5f, size + 3f, size + 3f), DotTexture);
         GUI.color = color;
-        GUI.DrawTexture(new Rect(center.x - size / 2f, center.y - size / 2f, size, size), _dot);
+        GUI.DrawTexture(new Rect(center.x - size / 2f, center.y - size / 2f, size, size), DotTexture);
         GUI.color = previous;
     }
 
@@ -1198,6 +1218,7 @@ internal sealed class PerunHud
 
     private static readonly Color ReturnColor = new(1f, 0.2f, 1f, 1f);
     private static Texture2D _dot;
+    private static Texture2D DotTexture => _dot ??= Dot(32);
 
     private void DrawReturnPoint(Camera camera)
     {
@@ -1205,7 +1226,6 @@ internal sealed class PerunHud
         {
             return;
         }
-        _dot ??= Dot(32);
         bool moving = _mode.ReturnArmed;
         CursorPicker picker = _mode.Picker;
         if (CursorPicker.ToScreen(camera, _mode.ReturnPoint, out Vector2 screen))
@@ -1214,11 +1234,11 @@ internal sealed class PerunHud
             {
                 DrawSelectedRing(screen);
             }
-            DrawDot(screen, moving ? 0.45f : 1f, moving ? null : LabelYouReturnHere);
+            DrawDot(screen, moving ? 0.45f : 1f, moving ? null : LabelYouReturnHereMarkup);
         }
         if (moving && picker.HasNavPoint && CursorPicker.ToScreen(camera, picker.NavPoint, out Vector2 preview))
         {
-            DrawDot(preview, 1f, LabelReturnHere);
+            DrawDot(preview, 1f, LabelReturnHereMarkup);
         }
     }
 
@@ -1227,7 +1247,7 @@ internal sealed class PerunHud
         const float size = 28f;
         Color previous = GUI.color;
         GUI.color = Plugin.SelectionColor.Value;
-        GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), _dot);
+        GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), DotTexture);
         GUI.color = previous;
     }
 
@@ -1236,13 +1256,13 @@ internal sealed class PerunHud
         const float size = 18f;
         Color previous = GUI.color;
         GUI.color = new Color(0f, 0f, 0f, 0.6f * alpha);
-        GUI.DrawTexture(new Rect(screen.x - size / 2f - 2f, screen.y - size / 2f - 2f, size + 4f, size + 4f), _dot);
+        GUI.DrawTexture(new Rect(screen.x - size / 2f - 2f, screen.y - size / 2f - 2f, size + 4f, size + 4f), DotTexture);
         GUI.color = new Color(ReturnColor.r, ReturnColor.g, ReturnColor.b, alpha);
-        GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), _dot);
+        GUI.DrawTexture(new Rect(screen.x - size / 2f, screen.y - size / 2f, size, size), DotTexture);
         GUI.color = previous;
         if (caption != null)
         {
-            GUI.Label(new Rect(screen.x - 60f, screen.y + size / 2f + 2f, 120f, 20f), $"<color=#FF33FF>{caption}</color>", _label);
+            GUI.Label(new Rect(screen.x - 60f, screen.y + size / 2f + 2f, 120f, 20f), caption, _label);
         }
     }
 
@@ -1270,26 +1290,26 @@ internal sealed class PerunHud
         bool emphasised = selected || hovered;
         if (emphasised)
         {
-            b.Append("<b>");
+            b.Append(MarkupBoldOpen);
         }
         b.Append(MarkupColorOpen).Append(BotKinds.Hex(BotKinds.Classify(player))).Append('>');
         if (selected)
         {
-            b.Append("▶ ");
+            b.Append(MarkerSelected);
         }
         if (ordered)
         {
-            b.Append("» ");
+            b.Append(MarkerOrdered);
         }
         if (ours)
         {
-            b.Append("★ ");
+            b.Append(MarkerOurs);
         }
         AppendDescription(b, player);
-        b.Append("</color>");
+        b.Append(MarkupColorEnd);
         if (emphasised)
         {
-            b.Append("</b>");
+            b.Append(MarkupBoldEnd);
             if (health <= 100)
             {
                 b.Append("  ").Append(Theme.Percent(health));
@@ -1331,7 +1351,7 @@ internal sealed class PerunHud
             return;
         }
 
-        b.Append(SpawnNames.Of(profile.Info.Settings.Role)).Append(" · ").Append(profile.Nickname);
+        b.Append(SpawnNames.Of(profile.Info.Settings.Role)).Append(SeparatorDot).Append(profile.Nickname);
     }
 
     private static int HealthPercent(Player player)
@@ -1389,7 +1409,7 @@ internal sealed class PerunHud
             }
             if (CursorPicker.ToScreen(camera, body.Position + Vector3.up * 2.5f, out Vector2 crown))
             {
-                GUI.Label(new Rect(crown.x - 20f, crown.y - 20f, 40f, 40f), "♛", _marker);
+                GUI.Label(new Rect(crown.x - 20f, crown.y - 20f, 40f, 40f), GlyphCrown, _marker);
             }
         }
     }
@@ -1420,7 +1440,7 @@ internal sealed class PerunHud
             }
             if (_linkLeaders.Add(leader) && CursorPicker.ToScreen(camera, body.Position + Vector3.up * 2.5f, out Vector2 crown))
             {
-                GUI.Label(new Rect(crown.x - 20f, crown.y - 20f, 40f, 40f), "♛", _marker);
+                GUI.Label(new Rect(crown.x - 20f, crown.y - 20f, 40f, 40f), GlyphCrown, _marker);
             }
         }
 
@@ -1449,7 +1469,7 @@ internal sealed class PerunHud
         }
         Matrix4x4 matrix = GUI.matrix;
         GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, from);
-        FillRect(new Rect(from.x, from.y - width / 2f, length, width), color);
+        Theme.Rect(new Rect(from.x, from.y - width / 2f, length, width), color);
         GUI.matrix = matrix;
     }
 
@@ -1479,31 +1499,23 @@ internal sealed class PerunHud
 
     private static void Brackets(Rect r, float arm, float t, Color color)
     {
-        FillRect(new Rect(r.xMin, r.yMin, arm, t), color);
-        FillRect(new Rect(r.xMin, r.yMin, t, arm), color);
-        FillRect(new Rect(r.xMax - arm, r.yMin, arm, t), color);
-        FillRect(new Rect(r.xMax - t, r.yMin, t, arm), color);
-        FillRect(new Rect(r.xMin, r.yMax - t, arm, t), color);
-        FillRect(new Rect(r.xMin, r.yMax - arm, t, arm), color);
-        FillRect(new Rect(r.xMax - arm, r.yMax - t, arm, t), color);
-        FillRect(new Rect(r.xMax - t, r.yMax - arm, t, arm), color);
+        Theme.Rect(new Rect(r.xMin, r.yMin, arm, t), color);
+        Theme.Rect(new Rect(r.xMin, r.yMin, t, arm), color);
+        Theme.Rect(new Rect(r.xMax - arm, r.yMin, arm, t), color);
+        Theme.Rect(new Rect(r.xMax - t, r.yMin, t, arm), color);
+        Theme.Rect(new Rect(r.xMin, r.yMax - t, arm, t), color);
+        Theme.Rect(new Rect(r.xMin, r.yMax - arm, t, arm), color);
+        Theme.Rect(new Rect(r.xMax - arm, r.yMax - t, arm, t), color);
+        Theme.Rect(new Rect(r.xMax - t, r.yMax - arm, t, arm), color);
     }
 
     private static void FrameRect(Rect r, float t, Color color, float outset)
     {
         r = new Rect(r.x - outset, r.y - outset, r.width + outset * 2f, r.height + outset * 2f);
-        FillRect(new Rect(r.xMin, r.yMin, r.width, t), color);
-        FillRect(new Rect(r.xMin, r.yMax - t, r.width, t), color);
-        FillRect(new Rect(r.xMin, r.yMin, t, r.height), color);
-        FillRect(new Rect(r.xMax - t, r.yMin, t, r.height), color);
-    }
-
-    private static void FillRect(Rect r, Color color)
-    {
-        Color previous = GUI.color;
-        GUI.color = color;
-        GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true);
-        GUI.color = previous;
+        Theme.Rect(new Rect(r.xMin, r.yMin, r.width, t), color);
+        Theme.Rect(new Rect(r.xMin, r.yMax - t, r.width, t), color);
+        Theme.Rect(new Rect(r.xMin, r.yMin, t, r.height), color);
+        Theme.Rect(new Rect(r.xMax - t, r.yMin, t, r.height), color);
     }
 
     private void EnsureStyles()

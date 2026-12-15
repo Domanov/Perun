@@ -3,7 +3,6 @@ using Comfort.Common;
 using EFT;
 using Perun.Client.Units;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace Perun.Client.Orders;
 
@@ -35,6 +34,7 @@ internal sealed class MoveOrder
 internal static class OrderService
 {
     private const float Spacing = 1.6f;
+    private const float SnapRadius = 2f;
     private const float PruneInterval = 0.5f;
 
     private static readonly Dictionary<BotOwner, MoveOrder> Orders = new();
@@ -384,6 +384,6 @@ internal static class OrderService
         }
 
         Vector3 candidate = center + Formation.Offset(index, Spacing);
-        return NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, NavMesh.AllAreas) ? hit.position : center;
+        return NavSnap.Snap(candidate, center, SnapRadius);
     }
 }

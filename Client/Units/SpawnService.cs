@@ -10,7 +10,6 @@ using EFT.Game.Spawning;
 using Diz.Jobs;
 using Perun.Client.Mode;
 using UnityEngine;
-using UnityEngine.AI;
 using static Perun.Client.Units.Constants.SpawnService;
 
 namespace Perun.Client.Units;
@@ -19,7 +18,9 @@ internal static partial class SpawnService
 {
     private const float LoadingSpeed = 3f;
 
-    private const float GroupSpacing = 1.3f;
+    private const float SnapRadius = 1.5f;
+
+    private const float RetryDelay = 20f;
 
     public static int Pending { get; private set; }
     public static string LastResult { get; private set; } = "";
@@ -98,20 +99,21 @@ internal static partial class SpawnService
     private static async Task WarmAsync((WildSpawnType role, BotDifficulty difficulty) key, int count)
     {
         GameWorld world = _world;
+        CancellationToken raid = RaidScope.Token;
         LoadJob job = new(string.Format(LabelPreparing, Units.SpawnNames.Of(key.role), count), false, count);
         ActiveJobs.Add(job);
         var lease = BeginBusy(key);
         try
         {
             BotCreationData data = await CreateData(key.role, key.difficulty, count, job);
-            if (world != _world || !Book.Owns(lease))
+            if (raid.IsCancellationRequested || world != _world || !Book.Owns(lease))
             {
                 return;
             }
 
             if (data == null || data.Count < count)
             {
-                RetryAfter[key] = Time.time + 20f;
+                RetryAfter[key] = Time.time + RetryDelay;
             }
 
             if (data == null || data.Count == 0)
@@ -199,8 +201,9 @@ internal static partial class SpawnService
                 job.Enter(LoadStage.Server);
                 return await BotCreationData.Create(profileData, spawner._botCreator, count, spawner);
             }
-            catch (NullReferenceException)
+            catch (NullReferenceException ex)
             {
+                Plugin.Log.LogWarning($"Profiles {role}: couldn't create the bot data: {ex.Message}");
                 return null;
             }
         }
@@ -285,19 +288,25 @@ internal static partial class SpawnService
         GameWorld world = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance : null;
         if (world != _world)
         {
-            _world = world;
-            Ready.Clear();
-            Book.Reset();
-            RetryAfter.Clear();
-            ActiveJobs.Clear();
-            GroupLeadership.Clear();
-            if (_forcedByUs && _scheduler != null)
-            {
-                _scheduler.SetForceMode(false);
-            }
-            _forcedByUs = false;
-            _scheduler = null;
+            EndRaid(world);
         }
+    }
+
+    public static void EndRaid(GameWorld world)
+    {
+        _world = world;
+        Ready.Clear();
+        Book.Reset();
+        RetryAfter.Clear();
+        ActiveJobs.Clear();
+        GroupLeadership.Clear();
+        // The scheduler may already be destroyed with the old world; the Unity null check covers that.
+        if (_forcedByUs && _scheduler != null)
+        {
+            _scheduler.SetForceMode(false);
+        }
+        _forcedByUs = false;
+        _scheduler = null;
     }
 
     public static bool TrySpawn(WildSpawnType role, BotDifficulty difficulty, int count, Vector3 position, float yaw)
@@ -561,8 +570,8 @@ internal static partial class SpawnService
             return center;
         }
 
-        Vector3 candidate = center + Formation.Offset(index, GroupSpacing);
-        return NavMesh.SamplePosition(candidate, out NavMeshHit hit, 1.5f, NavMesh.AllAreas) ? hit.position : center;
+        Vector3 candidate = center + Formation.Offset(index, DefaultGroupSpacing);
+        return NavSnap.Snap(candidate, center, SnapRadius);
     }
 
     private static int NearestCorePoint(BotsController controller, Vector3 position)

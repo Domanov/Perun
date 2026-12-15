@@ -100,8 +100,9 @@ public struct PerunPausePacket : INetSerializable, IHostPacket
 
     public void Deserialize(NetDataReader reader)
     {
-        Valid = reader.TryGetBool(out Paused) & PerunWire.TryToken(reader, out ulong token);
-        Token = token;
+        ulong token = 0;
+        Valid = reader.TryGetBool(out Paused) & PerunWire.TryToken(reader, out token);
+        Token = Valid ? token : 0;
     }
 }
 
@@ -262,7 +263,7 @@ public struct PerunGroupSpawnPacket : INetSerializable
     public void Serialize(NetDataWriter writer)
     {
         PerunGroupSpawn group = Group ?? new PerunGroupSpawn();
-        writer.Put(group.Name ?? "", PerunWire.TitleLength);
+        writer.Put(group.Name ?? string.Empty, PerunWire.TitleLength);
         int members = System.Math.Min(group.Members.Length, PerunRules.MaxGroupMembers);
         writer.Put((byte)members);
         for (int i = 0; i < members; i++)
@@ -355,7 +356,7 @@ public struct PerunOrderPacket : INetSerializable
     public void Serialize(NetDataWriter writer)
     {
         writer.Put(Kind);
-        string[] ids = Ids ?? new string[0];
+        string[] ids = Ids ?? System.Array.Empty<string>();
         int count = System.Math.Min(ids.Length, PerunWire.MaxIds);
         writer.Put((ushort)count);
         for (int i = 0; i < count; i++)
@@ -372,7 +373,7 @@ public struct PerunOrderPacket : INetSerializable
     public void Deserialize(NetDataReader reader)
     {
         Valid = false;
-        Ids = new string[0];
+        Ids = System.Array.Empty<string>();
         if (!reader.TryGetByte(out Kind) || !reader.TryGetUShort(out ushort count) || !PerunWire.Fits(reader, count, PerunWire.MaxIds, 2))
         {
             return;
@@ -538,7 +539,7 @@ public struct PerunHealPacket : INetSerializable, IHostPacket
 
     public void Serialize(NetDataWriter writer)
     {
-        writer.Put(ProfileId ?? "");
+        writer.Put(ProfileId ?? string.Empty);
         PerunWire.PutToken(writer, Token);
     }
 
@@ -560,7 +561,7 @@ public struct PerunTeleportPacket : INetSerializable, IHostPacket
 
     public void Serialize(NetDataWriter writer)
     {
-        writer.Put(ProfileId ?? "");
+        writer.Put(ProfileId ?? string.Empty);
         writer.Put(Position.x);
         writer.Put(Position.y);
         writer.Put(Position.z);

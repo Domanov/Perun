@@ -4,6 +4,7 @@ using EFT;
 using Perun.Client.Units;
 using UnityEngine;
 using static Perun.Client.UI.Constants.GroupEditor;
+using static Perun.Client.UI.Constants.Markup;
 
 namespace Perun.Client.UI;
 
@@ -143,7 +144,7 @@ internal sealed class GroupEditor
 
         GUILayout.BeginHorizontal();
         GUILayout.Label(_header, Theme.Header, GUILayout.ExpandWidth(true));
-        if (GUILayout.Button("✕", Theme.Button, GUILayout.Width(28f)))
+        if (GUILayout.Button(GlyphClose, Theme.Button, GUILayout.Width(28f)))
         {
             RequestClose();
         }
@@ -221,7 +222,7 @@ internal sealed class GroupEditor
             GUILayout.BeginHorizontal(GUILayout.Height(RowHeight));
 
             GUI.enabled = manual;
-            if (GUILayout.Button(i == _draft.LeaderIndex ? "♛" : "○", Theme.Button, GUILayout.Width(24f), GUILayout.Height(RowHeight)))
+            if (GUILayout.Button(i == _draft.LeaderIndex ? GlyphCrown : GlyphEmpty, Theme.Button, GUILayout.Width(24f), GUILayout.Height(RowHeight)))
             {
                 _pending += () => _draft.SetLeader(index);
             }
@@ -233,16 +234,16 @@ internal sealed class GroupEditor
             {
                 _pending += () => NextDifficulty(index);
             }
-            if (GUILayout.Button("−", Theme.Button, GUILayout.Width(22f), GUILayout.Height(RowHeight)))
+            if (GUILayout.Button(GlyphMinus, Theme.Button, GUILayout.Width(22f), GUILayout.Height(RowHeight)))
             {
                 _pending += () => _draft.SetCount(index, _draft.Members[index].Count - 1);
             }
             GUILayout.Label(CountNames[member.Count], _count, GUILayout.Width(24f), GUILayout.Height(RowHeight));
-            if (GUILayout.Button("+", Theme.Button, GUILayout.Width(22f), GUILayout.Height(RowHeight)))
+            if (GUILayout.Button(GlyphPlus, Theme.Button, GUILayout.Width(22f), GUILayout.Height(RowHeight)))
             {
                 _pending += () => _draft.SetCount(index, _draft.Members[index].Count + 1);
             }
-            if (GUILayout.Button("✕", Theme.DangerButton, GUILayout.Width(24f), GUILayout.Height(RowHeight)))
+            if (GUILayout.Button(GlyphClose, Theme.DangerButton, GUILayout.Width(24f), GUILayout.Height(RowHeight)))
             {
                 _pending += () => _draft.Remove(index);
             }
@@ -255,18 +256,12 @@ internal sealed class GroupEditor
     {
         GUILayout.Label(LabelAddType, Theme.Header);
         int category = GUILayout.SelectionGrid(_category, _catalog.CategoryNames, 3, Theme.Tab);
-        if (category != _category)
+        if (category != _category && Event.current.type != EventType.Layout)
         {
             _pendingCategory = category;
         }
 
-        GUI.SetNextControlName(ControlSearch);
-        _search = GUILayout.TextField(_search ?? "", 40, Theme.Search);
-        if (string.IsNullOrEmpty(_search) && GUI.GetNameOfFocusedControl() != ControlSearch && Event.current.type == EventType.Repaint)
-        {
-            Rect field = GUILayoutUtility.GetLastRect();
-            GUI.Label(new Rect(field.x + 6f, field.y + 3f, field.width, field.height), LabelSearchTypes, Theme.Small);
-        }
+        _search = Theme.SearchField(_search, ControlSearch, LabelSearchTypes, 40);
 
         List<WildSpawnType> roles;
         IList<string> names;
@@ -334,7 +329,7 @@ internal sealed class GroupEditor
                             Close();
                             return;
                         }
-                        _error = $"<color=#ff8080>{error}</color>";
+                        _error = $"{MarkupColorOpen}{ColorBad}>{error}{MarkupColorEnd}";
                         ShowConfirm(Confirm.None);
                     };
                 }
@@ -436,10 +431,10 @@ internal sealed class GroupEditor
             {
                 hostile++;
             }
-            string color = BotKinds.Hex(BotKinds.Classify(member.Role, HostilityRules.SideOf(member.Role)));
+            string color = BotKinds.Hex(member.Role);
             _rows.Add(new MemberRow
             {
-                Name = $"<color={color}>{SpawnNames.Of(member.Role)}</color>",
+                Name = $"{MarkupColorOpen}{color}>{SpawnNames.Of(member.Role)}{MarkupColorEnd}",
                 Badge = badge,
                 Difficulty = DifficultyNames[Math.Max(Array.IndexOf(Difficulties, member.Difficulty), 0)]
             });
@@ -495,7 +490,7 @@ internal sealed class GroupEditor
     {
         if (!CustomGroups.TrySave(_draft, replacing, out GroupPlan plan, out string error))
         {
-            _error = $"<color=#ff8080>{error}</color>";
+            _error = $"{MarkupColorOpen}{ColorBad}>{error}{MarkupColorEnd}";
             return false;
         }
         _savedName = plan.Name;

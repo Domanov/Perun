@@ -9,6 +9,7 @@ internal static class ConfigManagerCompat
 {
     private static bool _resolved;
     private static Func<bool> _displaying;
+    private static bool _warnedWindowRead;
 
     public static bool WindowOpen
     {
@@ -23,8 +24,13 @@ internal static class ConfigManagerCompat
             {
                 return _displaying != null && _displaying();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                if (!_warnedWindowRead)
+                {
+                    _warnedWindowRead = true;
+                    Plugin.Log.LogWarning($"ConfigManager: reading the settings window state failed, Perun treats it as closed: {ex.Message}");
+                }
                 _displaying = null;
                 return false;
             }

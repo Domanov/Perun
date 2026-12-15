@@ -27,6 +27,18 @@ internal static class ArsenalOps
         EquipmentSlot.TacticalVest, EquipmentSlot.Pockets, EquipmentSlot.Backpack, EquipmentSlot.SecuredContainer
     };
 
+    private const int HandsEmptyTimeoutMs = 4000;
+    private const int DrawTimeoutMs = 5000;
+    private const int RetryAttempts = 12;
+    private const int RetryDelayMs = 250;
+    private const int BotAmmoStacks = 20;
+
+    private static readonly EquipmentSlot[] WeaponSlots = { EquipmentSlot.FirstPrimaryWeapon, EquipmentSlot.SecondPrimaryWeapon, EquipmentSlot.Holster };
+
+    // During a loadout every slot change used to make the AI draw its main weapon while the next slot was still being
+    // emptied, and the overlapping hand changes left bots switching weapons. Draws wait until the whole kit is in.
+    private static readonly HashSet<Player> DrawsHeld = new();
+
     public static Item Build(string templateId, int count = 1)
     {
         ItemFactory factory = Singleton<ItemFactory>.Instance;
@@ -64,13 +76,11 @@ internal static class ArsenalOps
     {
         try
         {
-            ArsenalTrace.Log(target, $"give {ArsenalTrace.Item(tree)} to {(slot.HasValue ? slot.Value.ToString() : "anywhere")}, equip {equip}");
-            ArsenalResult result = tree == null ? ArsenalResult.Invalid(LabelUnknownItem) : Blocked(target);
-            if (result.IsOk)
+            if (ArsenalTrace.On)
             {
-                await Load(tree);
-                result = Blocked(target);
+                ArsenalTrace.Log(target, $"give {ArsenalTrace.Item(tree)} to {(slot.HasValue ? slot.Value.ToString() : "anywhere")}, equip {equip}");
             }
+            ArsenalResult result = tree == null ? ArsenalResult.Invalid(LabelUnknownItem) : await LoadIfUnblocked(target, tree);
             Held held = null;
             if (result.IsOk && slot.HasValue && SlotOf(target, slot.Value) is Slot occupied && occupied.ContainedItem != null)
             {
@@ -93,10 +103,16 @@ internal static class ArsenalOps
             {
                 await EquipBest(target);
             }
-            ArsenalTrace.Log(target, $"give {ArsenalTrace.Item(tree)} done: {result.Status} {result.Message}");
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Log(target, $"give {ArsenalTrace.Item(tree)} done: {result.Status} {result.Message}");
+            }
             if (equip)
             {
-                ArsenalTrace.Watch(target, $"giving {tree?.ShortName.Localized()}");
+                if (ArsenalTrace.On)
+                {
+                    ArsenalTrace.Watch(target, $"giving {tree?.ShortName.Localized()}");
+                }
             }
             return result;
         }
@@ -122,7 +138,10 @@ internal static class ArsenalOps
         {
             ArsenalResult blocked = Blocked(target);
             ArsenalResult result = blocked.IsOk ? await RemoveAsync(target, item) : blocked;
-            ArsenalTrace.Watch(target, $"clearing {slot}");
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Watch(target, $"clearing {slot}");
+            }
             return result;
         }
         catch (OperationCanceledException)
@@ -176,7 +195,10 @@ internal static class ArsenalOps
             return (result, null);
         }
 
-        ArsenalTrace.Log(target, $"holding {ArsenalTrace.Item(item)} from {item.CurrentAddress}");
+        if (ArsenalTrace.On)
+        {
+            ArsenalTrace.Log(target, $"holding {ArsenalTrace.Item(item)} from {item.CurrentAddress}");
+        }
         InventoryController controller = target.InventoryController;
         Stash stash = Singleton<ItemFactory>.Instance.CreateFakeStash();
         new ItemController(stash, controller.ID, ObjectHoldController, false, EOwnerType.Profile);
@@ -285,18 +307,24 @@ internal static class ArsenalOps
     private static async Task<ArsenalResult> EmptyHandsIfHolding(Player target, Item item)
     {
         Item inHands = target.HandsController?.Item;
-        if (inHands == null || (!ReferenceEquals(inHands, item) && !item.GetAllItems().Contains(inHands)))
+        if (inHands == null || (!ReferenceEquals(inHands, item) && !Holds(item, inHands)))
         {
             return ArsenalResult.Ok;
         }
-        ArsenalTrace.Log(target, $"emptying hands to take {ArsenalTrace.Item(item)}");
+        if (ArsenalTrace.On)
+        {
+            ArsenalTrace.Log(target, $"emptying hands to take {ArsenalTrace.Item(item)}");
+        }
         TaskCompletionSource<bool> emptied = new();
         target.SetEmptyHands(done =>
         {
-            ArsenalTrace.Log(target, $"hands emptied: {(done.Failed ? $"FAILED {done.Error}" : "ok")}");
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Log(target, $"hands emptied: {(done.Failed ? $"FAILED {done.Error}" : "ok")}");
+            }
             emptied.TrySetResult(true);
         });
-        Task finished = await Task.WhenAny(emptied.Task, Task.Delay(4000, RaidScope.Token));
+        Task finished = await Task.WhenAny(emptied.Task, Task.Delay(HandsEmptyTimeoutMs, RaidScope.Token));
         if (finished != emptied.Task)
         {
             ArsenalTrace.Log(target, "emptying hands timed out after 4 s");
@@ -305,11 +333,21 @@ internal static class ArsenalOps
         return Blocked(target);
     }
 
+    private static bool Holds(Item tree, Item part)
+    {
+        foreach (Item candidate in tree.GetAllItems())
+        {
+            if (object.Equals(candidate, part))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static bool HandsEmpty(Player target) => target.HandsController == null || target.HandsController.Item == null || target.HandsController is Player.EmptyHandsController;
 
     public static Item InSlot(Player target, EquipmentSlot slot) => SlotOf(target, slot)?.ContainedItem;
-
-    private static readonly EquipmentSlot[] WeaponSlots = { EquipmentSlot.FirstPrimaryWeapon, EquipmentSlot.SecondPrimaryWeapon, EquipmentSlot.Holster };
 
     public static async Task EquipBest(Player target)
     {
@@ -330,10 +368,16 @@ internal static class ArsenalOps
         }
         if (weapon == null || ReferenceEquals(target.HandsController?.Item, weapon))
         {
-            ArsenalTrace.Log(target, weapon == null ? "equip best: no weapon in any slot" : $"equip best: already holds {ArsenalTrace.Item(weapon)}");
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Log(target, weapon == null ? "equip best: no weapon in any slot" : $"equip best: already holds {ArsenalTrace.Item(weapon)}");
+            }
             return;
         }
-        ArsenalTrace.Log(target, $"equip best: drawing {ArsenalTrace.Item(weapon)} from {slot}");
+        if (ArsenalTrace.On)
+        {
+            ArsenalTrace.Log(target, $"equip best: drawing {ArsenalTrace.Item(weapon)} from {slot}");
+        }
 
         string name = target.Profile?.Nickname;
         TaskCompletionSource<bool> done = new();
@@ -346,10 +390,16 @@ internal static class ArsenalOps
                 bot.WeaponManager.UpdateWeaponsList();
                 started = bot.WeaponManager.Selector.TryChangeToSlot(slot, true, drawn =>
                 {
-                    ArsenalTrace.Log(target, $"equip best: AI draw callback {(drawn.Failed ? $"FAILED {drawn.Error}" : "ok")}");
+                    if (ArsenalTrace.On)
+                    {
+                        ArsenalTrace.Log(target, $"equip best: AI draw callback {(drawn.Failed ? $"FAILED {drawn.Error}" : "ok")}");
+                    }
                     done.TrySetResult(true);
                 });
-                ArsenalTrace.Note(target, $"equip best: AI TryChangeToSlot({slot}) returned {started}");
+                if (ArsenalTrace.On)
+                {
+                    ArsenalTrace.Note(target, $"equip best: AI TryChangeToSlot({slot}) returned {started}");
+                }
             }
             catch (Exception ex)
             {
@@ -358,15 +408,21 @@ internal static class ArsenalOps
         }
         if (!started)
         {
-            ArsenalTrace.Note(target, $"equip best: SetSlotItem({slot})");
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Note(target, $"equip best: SetSlotItem({slot})");
+            }
             target.SetSlotItem(slot, drawn =>
             {
-                ArsenalTrace.Log(target, $"equip best: draw callback {(drawn.Failed ? $"FAILED {drawn.Error}" : "ok")}");
+                if (ArsenalTrace.On)
+                {
+                    ArsenalTrace.Log(target, $"equip best: draw callback {(drawn.Failed ? $"FAILED {drawn.Error}" : "ok")}");
+                }
                 done.TrySetResult(true);
             });
         }
 
-        Task finished = await Task.WhenAny(done.Task, Task.Delay(5000, RaidScope.Token));
+        Task finished = await Task.WhenAny(done.Task, Task.Delay(DrawTimeoutMs, RaidScope.Token));
         if (finished != done.Task)
         {
             Plugin.Log.LogWarning($"Arsenal: {name} didn't finish drawing its {weapon.ShortName.Localized()} in 5 s");
@@ -389,6 +445,17 @@ internal static class ArsenalOps
 
     private static Slot SlotOf(Player target, EquipmentSlot slot) =>
         target?.InventoryController?.Inventory?.Equipment?.GetSlot(slot);
+
+    private static async Task<ArsenalResult> LoadIfUnblocked(Player target, Item tree)
+    {
+        ArsenalResult result = Blocked(target);
+        if (!result.IsOk)
+        {
+            return result;
+        }
+        await Load(tree);
+        return Blocked(target);
+    }
 
     internal static Task Load(Item tree)
     {
@@ -525,13 +592,7 @@ internal static class ArsenalOps
             {
                 return ArsenalResult.Invalid(tree == null ? LabelUnknownItem : LabelNoContainer);
             }
-            ArsenalResult result = Blocked(target);
-            if (!result.IsOk)
-            {
-                return result;
-            }
-            await Load(tree);
-            result = Blocked(target);
+            ArsenalResult result = await LoadIfUnblocked(target, tree);
             if (!result.IsOk)
             {
                 return result;
@@ -553,7 +614,10 @@ internal static class ArsenalOps
                 }
                 return address;
             }, ArsenalResult.NoRoom(string.Format(LabelNoRoomInContainers, container.ShortName.Localized())));
-            ArsenalTrace.Note(target, result.IsOk ? $"content {ArsenalTrace.Item(tree)} went to {placedBy}" : $"content {ArsenalTrace.Item(tree)} not placed: {result.Message}");
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Note(target, result.IsOk ? $"content {ArsenalTrace.Item(tree)} went to {placedBy}" : $"content {ArsenalTrace.Item(tree)} not placed: {result.Message}");
+            }
             return result;
         }
         catch (OperationCanceledException)
@@ -573,7 +637,16 @@ internal static class ArsenalOps
         {
             return null;
         }
-        Grid grid = container.Grids.FirstOrDefault(g => g.ID == gridId) ?? (container.Grids.Length == 1 ? container.Grids[0] : null);
+        Grid grid = null;
+        foreach (Grid candidate in container.Grids)
+        {
+            if (candidate.ID == gridId)
+            {
+                grid = candidate;
+                break;
+            }
+        }
+        grid ??= container.Grids.Length == 1 ? container.Grids[0] : null;
         if (grid == null || !grid.LiesWithinGrid(tree, at))
         {
             return null;
@@ -584,9 +657,9 @@ internal static class ArsenalOps
 
     private static ItemAddress FindInOtherContainers(Player target, Item tree, CompoundItem except, InventoryController controller)
     {
-        foreach (EquipmentSlot name in ContainerOrder)
+        foreach (EquipmentSlot slot in ContainerOrder)
         {
-            if (SlotOf(target, name)?.ContainedItem is CompoundItem other && !ReferenceEquals(other, except))
+            if (SlotOf(target, slot)?.ContainedItem is CompoundItem other && !ReferenceEquals(other, except))
             {
                 ItemAddress address = FindInContainer(other, tree, controller);
                 if (address != null)
@@ -630,33 +703,30 @@ internal static class ArsenalOps
 
     private static ItemAddress FindPlace(Player target, Item tree, InventoryController controller)
     {
-        foreach (EquipmentSlot name in SlotOrder)
+        foreach (EquipmentSlot slot in SlotOrder)
         {
-            Slot slot = SlotOf(target, name);
-            if (slot == null || slot.ContainedItem != null || !slot.CheckCompatibility(tree))
+            Slot place = SlotOf(target, slot);
+            if (place == null || place.ContainedItem != null || !place.CheckCompatibility(tree))
             {
                 continue;
             }
-            ItemAddress address = slot.CreateItemAddress();
+            ItemAddress address = place.CreateItemAddress();
             if (ItemManipulator.Move(tree, address, controller, true).Succeeded)
             {
                 return address;
             }
         }
 
-        foreach (EquipmentSlot name in ContainerOrder)
+        foreach (EquipmentSlot slot in ContainerOrder)
         {
-            if (SlotOf(target, name)?.ContainedItem is not CompoundItem container || container.Grids == null)
+            if (SlotOf(target, slot)?.ContainedItem is not CompoundItem container || container.Grids == null)
             {
                 continue;
             }
-            foreach (var grid in container.Grids)
+            ItemAddress address = FindInContainer(container, tree, controller);
+            if (address != null)
             {
-                ItemAddress address = grid.FindLocationForItem(tree);
-                if (address != null && ItemManipulator.Move(tree, address, controller, true).Succeeded)
-                {
-                    return address;
-                }
+                return address;
             }
         }
         return null;
@@ -683,7 +753,7 @@ internal static class ArsenalOps
         }
 
         IResult result = null;
-        for (int attempt = 0; attempt < 12; attempt++)
+        for (int attempt = 0; attempt < RetryAttempts; attempt++)
         {
             ArsenalResult blocked = Blocked(target);
             if (!blocked.IsOk)
@@ -703,8 +773,11 @@ internal static class ArsenalOps
             {
                 break;
             }
-            ArsenalTrace.Log(target, $"removing {ArsenalTrace.Item(item)} attempt {attempt + 1} failed: {result.Error}");
-            await Task.Delay(250, RaidScope.Token);
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Log(target, $"removing {ArsenalTrace.Item(item)} attempt {attempt + 1} failed: {result.Error}");
+            }
+            await Task.Delay(RetryDelayMs, RaidScope.Token);
         }
         if (result == null || result.Failed)
         {
@@ -714,10 +787,6 @@ internal static class ArsenalOps
         Plugin.Log.LogInfo($"Arsenal: removed {item.ShortName.Localized()} from {target.Profile?.Nickname}");
         return ArsenalResult.Ok;
     }
-
-    // During a loadout every slot change used to make the AI draw its main weapon while the next slot was still being
-    // emptied, and the overlapping hand changes left bots switching weapons. Draws wait until the whole kit is in.
-    private static readonly HashSet<Player> DrawsHeld = new();
 
     public static void HoldDraws(Player target)
     {
@@ -753,11 +822,12 @@ internal static class ArsenalOps
         string sain = SainCompat.RefreshWeapons(target);
         if (sain != null)
         {
-            ArsenalTrace.Note(target, $"SAIN weapons: {sain}");
+            if (ArsenalTrace.On)
+            {
+                ArsenalTrace.Note(target, $"SAIN weapons: {sain}");
+            }
         }
     }
-
-    private const int BotAmmoStacks = 20;
 
     // Bots reload from loose rounds in their inventory (the server puts 20 stacks in the secure container). A kit taken
     // from another unit may have no rounds for its guns, and a bot with nothing to reload with keeps switching weapons.
@@ -778,7 +848,10 @@ internal static class ArsenalOps
             Item sample = ammo != null ? Build(ammo, int.MaxValue) : null;
             if (sample == null)
             {
-                ArsenalTrace.Note(target, $"ammo: no ammo type found for {ArsenalTrace.Item(weapon)}");
+                if (ArsenalTrace.On)
+                {
+                    ArsenalTrace.Note(target, $"ammo: no ammo type found for {ArsenalTrace.Item(weapon)}");
+                }
                 continue;
             }
             int stack = Math.Max(1, sample.StackMaxSize);
@@ -803,10 +876,12 @@ internal static class ArsenalOps
 
     private static string AmmoFor(Weapon weapon)
     {
-        Item loaded = weapon.GetAllItems().OfType<Ammo>().FirstOrDefault();
-        if (loaded != null)
+        foreach (Item part in weapon.GetAllItems())
         {
-            return loaded.TemplateId;
+            if (part is Ammo loaded)
+            {
+                return loaded.TemplateId;
+            }
         }
         return weapon.Template is WeaponTemplate template && !string.IsNullOrEmpty(template.defAmmo) ? template.defAmmo : null;
     }
@@ -844,7 +919,10 @@ internal static class ArsenalOps
             try
             {
                 bool? changing = bot.WeaponManager.Selector?.TryChangeToMain();
-                ArsenalTrace.Log(target, $"after change: AI TryChangeToMain returned {changing?.ToString() ?? "no selector"}");
+                if (ArsenalTrace.On)
+                {
+                    ArsenalTrace.Log(target, $"after change: AI TryChangeToMain returned {changing?.ToString() ?? "no selector"}");
+                }
             }
             catch (Exception ex)
             {

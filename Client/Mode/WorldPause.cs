@@ -37,8 +37,6 @@ internal static class WorldPause
         }
     }
 
-    public static bool IsAuthority => !FikaInfo.Present || FikaInfo.IsServer;
-
     public static void Set(bool paused, bool fromAuthority)
     {
         if (paused == Paused || !Singleton<GameWorld>.Instantiated)
@@ -182,6 +180,7 @@ internal static class WorldPause
         ShiftRaidTimer(paused);
         Frozen.Clear();
         UnfreezeLocalPlayer();
+        _world = null;
         World.MortarStrike.SetPaused(false);
     }
 

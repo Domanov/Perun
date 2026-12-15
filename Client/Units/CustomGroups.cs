@@ -23,7 +23,7 @@ internal sealed class SavedMember
 
 internal static class CustomGroups
 {
-    public const int Limit = 64;
+    public const int MaxGroups = 64;
     public const int MaxNameLength = 32;
 
     private static readonly string FilePath = Path.Combine(BepInEx.Paths.ConfigPath, FileGroups);
@@ -46,9 +46,9 @@ internal static class CustomGroups
         {
             error = LabelNeedMember;
         }
-        if (error == null && Find(replacing) == null && All.Count >= Limit)
+        if (error == null && Find(replacing) == null && All.Count >= MaxGroups)
         {
-            error = string.Format(LabelTooManyGroups, Limit);
+            error = string.Format(LabelTooManyGroups, MaxGroups);
         }
         if (error != null)
         {
@@ -155,7 +155,7 @@ internal static class CustomGroups
                     leader = members.Count;
                 }
                 BotDifficulty difficulty = Enum.TryParse(member.Difficulty, true, out BotDifficulty parsed) ? parsed : BotDifficulty.normal;
-                int count = Math.Min(Math.Max(member.Count, 1), GroupDraft.MaxCount);
+                int count = GroupDraft.Clamp(member.Count);
                 members.Add(new GroupMember(role, difficulty, new[] { count }));
             }
             if (members.Count == 0)

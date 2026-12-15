@@ -8,6 +8,7 @@ using Perun.Client.Orders;
 using Perun.Client.Units;
 using UnityEngine;
 using static Perun.Client.UI.Constants.EntityPanel;
+using static Perun.Client.UI.Constants.Markup;
 
 namespace Perun.Client.UI;
 
@@ -27,6 +28,9 @@ internal sealed class EntityPanel
     private static readonly string[] KindNames = { LabelPlayers, LabelUsec, LabelBear, LabelScavs, LabelRaidersRogues, LabelBosses, LabelFollowers, LabelCultists, LabelInfected, LabelFactions, LabelOther };
 
     private const float RowHeight = 22f;
+
+    private static readonly GUILayoutOption[] RowOptions = { GUILayout.Height(RowHeight) };
+    private static readonly GUILayoutOption[] MineToggleOptions = { GUILayout.Width(64f) };
 
     private struct Row
     {
@@ -81,19 +85,19 @@ internal sealed class EntityPanel
         }
 
         GUILayout.BeginHorizontal();
-        GUILayout.Label(_header, Theme.Header, GUILayout.ExpandWidth(true));
-        _oursOnlyWanted = GUILayout.Toggle(_oursOnlyWanted, LabelMine, Theme.Tab, GUILayout.Width(64f));
+        GUILayout.Label(_header, Theme.Header, Theme.ExpandWidthOptions);
+        _oursOnlyWanted = GUILayout.Toggle(_oursOnlyWanted, LabelMine, Theme.Tab, MineToggleOptions);
         GUILayout.EndHorizontal();
 
         _list.Plan(_rows.Count, _scroll);
-        _scroll = GUILayout.BeginScrollView(_scroll, false, true, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.ExpandHeight(true));
+        _scroll = GUILayout.BeginScrollView(_scroll, false, true, GUIStyle.none, GUI.skin.verticalScrollbar, Theme.ExpandHeightOptions);
         _list.SpaceBefore();
         for (int i = _list.First; i < _list.Last; i++)
         {
             Row row = _rows[i];
             if (row.Entry == null)
             {
-                if (GUILayout.Button(_groupLabels[row.Group], Theme.Group, GUILayout.Height(RowHeight)))
+                if (GUILayout.Button(_groupLabels[row.Group], Theme.Group, RowOptions))
                 {
                     if (Event.current.shift)
                     {
@@ -108,7 +112,7 @@ internal sealed class EntityPanel
             }
 
             Entry entry = row.Entry;
-            if (GUILayout.Button(entry.Text, mode.Picker.IsSelected(entry.Player) ? Theme.RowSelected : Theme.Row, GUILayout.Height(RowHeight)))
+            if (GUILayout.Button(entry.Text, mode.Picker.IsSelected(entry.Player) ? Theme.RowSelected : Theme.Row, RowOptions))
             {
                 Clicked(mode, entry.Player);
             }
@@ -217,7 +221,7 @@ internal sealed class EntityPanel
                 continue;
             }
             group.Sort((a, b) => string.CompareOrdinal(a.Text, b.Text));
-            _groupLabels[g] = $"{(_collapsed[g] ? "▸" : "▾")} <color={BotKinds.Hex(Order[g])}>{KindNames[g]}</color>  <color=#7f8a95>{group.Count}</color>";
+            _groupLabels[g] = $"{(_collapsed[g] ? GlyphCollapsed : GlyphExpanded)} {MarkupColorOpen}{BotKinds.Hex(Order[g])}>{KindNames[g]}{MarkupColorEnd}  {MarkupColorOpen}{ColorMuted}>{group.Count}{MarkupColorEnd}";
         }
 
         if (_headerTotal != _total)
@@ -270,13 +274,13 @@ internal sealed class EntityPanel
         StringBuilder b = _builder.Clear();
         if (ours)
         {
-            b.Append("<color=#ffc847>★</color> ");
+            b.Append(MarkupColorOpen + ColorAccent + ">" + GlyphStar + MarkupColorEnd + " ");
         }
         Profile profile = player.Profile;
-        b.Append(MarkupColorOpen).Append(BotKinds.Hex(kind)).Append('>').Append(profile?.Nickname ?? "?").Append("</color>");
+        b.Append(MarkupColorOpen).Append(BotKinds.Hex(kind)).Append('>').Append(profile?.Nickname ?? LabelUnknown).Append(MarkupColorEnd);
         if (profile != null && Bots.IsBot(player))
         {
-            b.Append("  <color=#7f8a95>").Append(SpawnNames.Of(profile.Info.Settings.Role)).Append("</color>");
+            b.Append("  " + MarkupColorOpen + ColorMuted + ">").Append(SpawnNames.Of(profile.Info.Settings.Role)).Append(MarkupColorEnd);
         }
         else if (player.IsYourPlayer)
         {
@@ -284,7 +288,7 @@ internal sealed class EntityPanel
         }
         if (ordered)
         {
-            b.Append("  <color=#ffc847>»</color>");
+            b.Append("  " + MarkupColorOpen + ColorAccent + ">" + GlyphOrdered + MarkupColorEnd);
         }
         entry.Text = b.ToString();
         return entry;
