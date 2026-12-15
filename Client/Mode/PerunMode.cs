@@ -150,7 +150,7 @@ internal sealed class PerunMode
         }
     }
 
-    private bool IsPlacing() => _teleportArmed || _returnArmed || _patrolArmed || _followArmed || (Hud != null && Hud.Spawn.Armed);
+    private bool IsPlacing() => _teleportArmed || _returnArmed || _patrolArmed || _followArmed || (Hud != null && (Hud.Spawn.Armed || Hud.Events.Armed));
 
     public float GroupSpacing { get; private set; } = SpawnService.DefaultGroupSpacing;
 
@@ -212,6 +212,7 @@ internal sealed class PerunMode
         _returnArmed = false;
         _patrolArmed = false;
         _followArmed = false;
+        Hud?.Events.Disarm();
         _teleportArmed = true;
         Notify(LabelPickTeleport);
     }
@@ -955,6 +956,14 @@ internal sealed class PerunMode
             return true;
         }
 
+        EventsPanel events = Hud?.Events;
+        if (events != null && events.Armed)
+        {
+            events.Disarm();
+            Notify(World.MortarStrike.Call(point, events.Settings) ? LabelMortarCalled : LabelMortarFailed);
+            return true;
+        }
+
         SpawnPanel spawn = Hud?.Spawn;
         if (spawn == null || !spawn.Armed)
         {
@@ -1020,6 +1029,13 @@ internal sealed class PerunMode
         {
             _teleportArmed = false;
             Notify(LabelTeleportCancelled);
+            return true;
+        }
+
+        if (Hud != null && Hud.Events.Armed)
+        {
+            Hud.Events.Disarm();
+            Notify(LabelMortarCancelled);
             return true;
         }
 

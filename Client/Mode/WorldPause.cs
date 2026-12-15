@@ -165,6 +165,7 @@ internal static class WorldPause
         }
 
         FreezeLocalPlayer();
+        World.MortarStrike.SetPaused(true);
     }
 
     private static void OnResume()
@@ -181,6 +182,7 @@ internal static class WorldPause
         ShiftRaidTimer(paused);
         Frozen.Clear();
         UnfreezeLocalPlayer();
+        World.MortarStrike.SetPaused(false);
     }
 
     private static void Hold(BotOwner bot)
