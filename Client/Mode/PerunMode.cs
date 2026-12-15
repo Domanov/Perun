@@ -56,6 +56,8 @@ internal sealed class PerunMode
     private float _claimUntil;
     private bool _teleportArmed;
     private bool _returnArmed;
+    private bool _patrolArmed;
+    private bool _followArmed;
     private Player _settling;
     private readonly CameraFlight _flight = new();
     private bool _flyingBack;
@@ -148,7 +150,7 @@ internal sealed class PerunMode
         }
     }
 
-    private bool IsPlacing() => _teleportArmed || _returnArmed || (Hud != null && Hud.Spawn.Armed);
+    private bool IsPlacing() => _teleportArmed || _returnArmed || _patrolArmed || _followArmed || (Hud != null && Hud.Spawn.Armed);
 
     public float GroupSpacing { get; private set; } = SpawnService.DefaultGroupSpacing;
 
@@ -208,8 +210,86 @@ internal sealed class PerunMode
             return;
         }
         _returnArmed = false;
+        _patrolArmed = false;
+        _followArmed = false;
         _teleportArmed = true;
         Notify(LabelPickTeleport);
+    }
+
+    public bool PatrolArmed => _patrolArmed;
+
+    public bool FollowArmed => _followArmed;
+
+    public OrderStance LastStance { get; private set; } = OrderStance.Stand;
+
+    public void ArmPatrol()
+    {
+        if (ArmOrder())
+        {
+            _patrolArmed = true;
+            Notify(LabelPickPatrol);
+        }
+    }
+
+    public void ArmFollow()
+    {
+        if (ArmOrder())
+        {
+            _followArmed = true;
+            Notify(LabelPickFollow);
+        }
+    }
+
+    private bool ArmOrder()
+    {
+        if (!Commands.CanUseOrders)
+        {
+            Notify(LabelOrdersHostOnly);
+            return false;
+        }
+        if (Picker.Selection.Count == 0)
+        {
+            Notify(LabelSelectUnitsFirst);
+            return false;
+        }
+        if (OnlyWatchable())
+        {
+            return false;
+        }
+        _returnArmed = false;
+        _teleportArmed = false;
+        _patrolArmed = false;
+        _followArmed = false;
+        Hud?.Spawn.Disarm();
+        return true;
+    }
+
+    public void CycleStance()
+    {
+        if (!Commands.CanUseOrders)
+        {
+            Notify(LabelOrdersHostOnly);
+            return;
+        }
+        if (Picker.Selection.Count == 0)
+        {
+            Notify(LabelSelectUnitsFirst);
+            return;
+        }
+        if (OnlyWatchable())
+        {
+            return;
+        }
+        BotOwner first = null;
+        for (int i = 0; i < Picker.Selection.Count && first == null; i++)
+        {
+            first = Picker.Selection[i].AIData?.BotOwner;
+        }
+        OrderStance current = first != null ? OrderService.StanceOf(first) : LastStance;
+        OrderStance next = (OrderStance)(((int)current + 1) % StanceCount);
+        Commands.SetStance(Picker.Selection, next);
+        LastStance = next;
+        Notify(string.Format(LabelStanceSet, next));
     }
 
     private void TeleportSelection(Vector3 point, float? yaw = null)
@@ -851,6 +931,30 @@ internal sealed class PerunMode
             return true;
         }
 
+        if (_patrolArmed)
+        {
+            _patrolArmed = false;
+            int patrolling = Commands.Patrol(Picker.Selection, point, ShiftHeld());
+            Notify(patrolling == 0 ? LabelSelectBotsFirst : string.Format(LabelPatrolling, patrolling));
+            return true;
+        }
+
+        if (_followArmed)
+        {
+            _followArmed = false;
+            Player target = Picker.Hovered;
+            // Your own character is parked under the map while RTS mode runs.
+            if (target == null || target.IsYourPlayer)
+            {
+                _followArmed = true;
+                Notify(LabelClickUnitToFollow);
+                return true;
+            }
+            int following = Commands.Follow(Picker.Selection, target, ShiftHeld());
+            Notify(following == 0 ? LabelSelectBotsFirst : string.Format(LabelFollowing, following, target.Profile?.Nickname));
+            return true;
+        }
+
         SpawnPanel spawn = Hud?.Spawn;
         if (spawn == null || !spawn.Armed)
         {
@@ -893,8 +997,18 @@ internal sealed class PerunMode
         Notify(count == 0 ? LabelSelectBotsFirst : string.Format(LabelOrdered, count, (forced ? LabelForcedMove : run ? LabelRun : LabelMove), Skipped));
     }
 
+    private static bool ShiftHeld() => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+
     private bool CancelPlacing()
     {
+        if (_patrolArmed || _followArmed)
+        {
+            _patrolArmed = false;
+            _followArmed = false;
+            Notify(LabelOrderCancelled);
+            return true;
+        }
+
         if (_returnArmed)
         {
             _returnArmed = false;
@@ -1143,6 +1257,8 @@ internal sealed class PerunMode
         RtsVision.Off();
         _controlRequested = false;
         _teleportArmed = false;
+        _patrolArmed = false;
+        _followArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
@@ -1243,6 +1359,8 @@ internal sealed class PerunMode
         _claimPending = false;
         _controlRequested = false;
         _teleportArmed = false;
+        _patrolArmed = false;
+        _followArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;

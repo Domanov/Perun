@@ -7,11 +7,25 @@ using UnityEngine.AI;
 
 namespace Perun.Client.Orders;
 
+internal enum OrderStance
+{
+    Stand,
+    Crouch,
+    Prone
+}
+
 internal sealed class MoveOrder
 {
     public Vector3 Destination;
     public bool Run;
     public bool Forced;
+    // Patrol: Destination walks this route; Loop restarts it at the end instead of completing the order.
+    public Vector3[] Route;
+    public int RouteIndex;
+    public bool Loop;
+    // Follow: Destination tracks this unit and the order never completes on arrival.
+    public Player Follow;
+    public int FollowIndex;
     public float BestDistance = float.MaxValue;
     public float LastProgressAt;
     public int Repaths;
@@ -26,6 +40,7 @@ internal static class OrderService
     private static readonly Dictionary<BotOwner, MoveOrder> Orders = new();
     // A leader's finished order, kept for his followers still on their way to their places (EscortLayer).
     private static readonly Dictionary<BotOwner, MoveOrder> Escorts = new();
+    private static readonly Dictionary<BotOwner, OrderStance> Stances = new();
     private static readonly List<BotOwner> Gone = new();
     private static GameWorld _world;
     private static float _nextPrune;
@@ -123,6 +138,158 @@ internal static class OrderService
         return bots.Count;
     }
 
+    public static int Patrol(IList<Player> units, Vector3 point, bool run)
+    {
+        CheckWorld();
+        List<BotOwner> bots = AliveBots(units, null);
+        bots.Sort((a, b) => (a.Position - point).sqrMagnitude.CompareTo((b.Position - point).sqrMagnitude));
+        for (int i = 0; i < bots.Count; i++)
+        {
+            Vector3 end = Slot(point, i);
+            Vector3[] route = { bots[i].Position, end };
+            Begin(bots[i], new MoveOrder
+            {
+                Destination = end,
+                Run = run,
+                Route = route,
+                RouteIndex = 1,
+                Loop = true,
+                LastProgressAt = Time.time
+            });
+        }
+
+        if (bots.Count > 0)
+        {
+            Plugin.Log.LogInfo($"Order: {bots.Count} unit(s) patrol between their positions and {point}");
+        }
+        return bots.Count;
+    }
+
+    public static int Follow(IList<Player> units, Player target, bool run)
+    {
+        CheckWorld();
+        if (!IsAlive(target))
+        {
+            return 0;
+        }
+
+        List<BotOwner> bots = AliveBots(units, target);
+        Vector3 targetPosition = target.Position;
+        bots.Sort((a, b) => (a.Position - targetPosition).sqrMagnitude.CompareTo((b.Position - targetPosition).sqrMagnitude));
+        for (int i = 0; i < bots.Count; i++)
+        {
+            Begin(bots[i], new MoveOrder
+            {
+                Destination = bots[i].Position,
+                Run = run,
+                Follow = target,
+                FollowIndex = i + 1,
+                LastProgressAt = Time.time
+            });
+        }
+
+        if (bots.Count > 0)
+        {
+            Plugin.Log.LogInfo($"Order: {bots.Count} unit(s) follow {target.Profile?.Nickname}");
+        }
+        return bots.Count;
+    }
+
+    public static int SetStance(IList<Player> units, OrderStance stance)
+    {
+        CheckWorld();
+        int count = 0;
+        foreach (Player unit in units)
+        {
+            BotOwner bot = unit != null ? unit.AIData?.BotOwner : null;
+            if (bot == null || !IsAlive(unit))
+            {
+                continue;
+            }
+
+            if (stance == OrderStance.Stand)
+            {
+                Stances.Remove(bot);
+            }
+            else
+            {
+                Stances[bot] = stance;
+            }
+
+            if (!Orders.ContainsKey(bot))
+            {
+                ApplyStance(bot, stance);
+            }
+            count++;
+        }
+
+        if (count > 0)
+        {
+            Plugin.Log.LogInfo($"Order: {count} unit(s) stance {stance}");
+        }
+        return count;
+    }
+
+    public static OrderStance StanceOf(BotOwner bot) => bot != null && Stances.TryGetValue(bot, out OrderStance stance) ? stance : OrderStance.Stand;
+
+    internal static void ApplyStance(BotOwner bot, OrderStance stance)
+    {
+        try
+        {
+            switch (stance)
+            {
+                case OrderStance.Prone:
+                    // TryLay refuses without an enemy in sight; setting IsLay is what the artillery reaction does.
+                    if (bot.BotLay.CanProne)
+                    {
+                        bot.BotLay.IsLay = true;
+                    }
+                    else if (Plugin.Verbose.Value)
+                    {
+                        Plugin.Log.LogInfo($"Order: {bot.Profile?.Nickname} can't go prone here");
+                    }
+                    break;
+                case OrderStance.Crouch:
+                    bot.SetPose(0f);
+                    break;
+                default:
+                    if (bot.BotLay.IsLay)
+                    {
+                        bot.BotLay.GetUp(true);
+                    }
+                    break;
+            }
+        }
+        catch (System.Exception ex)
+        {
+            Plugin.Log.LogWarning($"Order: stance {stance} failed for {bot.Profile?.Nickname}: {ex.Message}");
+        }
+    }
+
+    private static List<BotOwner> AliveBots(IList<Player> units, Player skip)
+    {
+        List<BotOwner> bots = new();
+        foreach (Player unit in units)
+        {
+            BotOwner bot = unit != null && unit != skip ? unit.AIData?.BotOwner : null;
+            if (bot != null && IsAlive(unit))
+            {
+                bots.Add(bot);
+            }
+        }
+        return bots;
+    }
+
+    private static void Begin(BotOwner bot, MoveOrder order)
+    {
+        if (!Orders.ContainsKey(bot))
+        {
+            Units.StandByGuard.Hold(bot);
+        }
+        Escorts.Remove(bot);
+        Orders[bot] = order;
+    }
+
     public static int Halt(IList<Player> units)
     {
         int count = 0;
@@ -160,6 +327,7 @@ internal static class OrderService
         }
         Orders.Clear();
         Escorts.Clear();
+        Stances.Clear();
     }
 
     private static void CheckWorld()
@@ -170,6 +338,7 @@ internal static class OrderService
             _world = world;
             Orders.Clear();
             Escorts.Clear();
+            Stances.Clear();
             Units.StandByGuard.Clear();
             return;
         }
@@ -189,15 +358,23 @@ internal static class OrderService
                 Gone.Add(bot);
             }
         }
+        foreach (BotOwner bot in Stances.Keys)
+        {
+            if (bot == null || bot.IsDead || !IsAlive(bot.GetPlayer))
+            {
+                Gone.Add(bot);
+            }
+        }
         foreach (BotOwner bot in Gone)
         {
             Orders.Remove(bot);
             Escorts.Remove(bot);
+            Stances.Remove(bot);
             Units.StandByGuard.Release(bot);
         }
     }
 
-    private static bool IsAlive(Player player) => player != null && player.HealthController != null && player.HealthController.IsAlive;
+    internal static bool IsAlive(Player player) => player != null && player.HealthController != null && player.HealthController.IsAlive;
 
     internal static Vector3 Slot(Vector3 center, int index)
     {

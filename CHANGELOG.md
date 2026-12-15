@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Orders row on the selection card: Patrol (click the map; the bots walk between where they stand and there, over and over), Follow (click a unit; the bots keep a wedge behind it, including human players) and a stance chip (stand, crouch, prone) that the bots keep while carrying out orders and lie down with on arrival. Shift runs. Soft orders still give way to a fight and carry on afterwards. Host only for now.
 - Teleporting bots works while the world is paused. The pause kept putting each bot back where it froze.
 - While the world is paused you can take control of a bot or return to your own body and move; everything else stays frozen. Leaving RTS mode no longer resumes the world.
 - Teleport places the selection like a group: drag to turn it, Ctrl+wheel to spread it, with a preview of where each unit lands. The units face the chosen way. Alt+right-click teleports and teleports from a game master on a headless host keep the old ring with no facing.

@@ -167,6 +167,18 @@ internal static class Commands
         return Teleporting.Teleport(Copy(units), point, yaw, spacing);
     }
 
+    // Patrol, follow and stance are host-side only: the order packet has no route, target or stance.
+    public static bool CanUseOrders => Remote == null;
+
+    public static int Patrol(IReadOnlyList<Player> units, Vector3 point, bool run) =>
+        Remote == null ? OrderService.Patrol(Copy(units), point, run) : 0;
+
+    public static int Follow(IReadOnlyList<Player> units, Player target, bool run) =>
+        Remote == null ? OrderService.Follow(Copy(units), target, run) : 0;
+
+    public static int SetStance(IReadOnlyList<Player> units, OrderStance stance) =>
+        Remote == null ? OrderService.SetStance(Copy(units), stance) : 0;
+
     public static void SetPaused(bool paused)
     {
         if (Remote != null)

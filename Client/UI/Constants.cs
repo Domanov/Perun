@@ -205,6 +205,9 @@ internal static class Constants
         internal const string ChipHeal = "Heal";
         internal const string ChipTeleport = "Teleport";
         internal const string ChipHalt = "Halt";
+        internal const string ChipPatrol = "Patrol";
+        internal const string ChipFollow = "Follow";
+        internal static readonly string[] ChipStances = { "Stance: Stand", "Stance: Crouch", "Stance: Prone" };
         internal const string ChipDeselect = "Deselect";
         internal const string ChipRemove = "Remove";
         internal const string ChipKill = "Kill";
@@ -237,6 +240,8 @@ internal static class Constants
         internal const string LabelLockRelease = " · L or WASD releases</color>";
         internal const string LabelPlacingGroupClick = "<color=#ffc847>Placing group: click · drag to turn · Ctrl+wheel spread · RMB cancels</color>";
         internal const string LabelPlacingClickThe = "<color=#ffc847>Placing: click the map · drag to turn · RMB cancels</color>";
+        internal const string LabelPlacingPatrol = "<color=#ffc847>Patrol: click the map · Shift runs · RMB cancels</color>";
+        internal const string LabelPlacingFollow = "<color=#ffc847>Follow: click a unit · Shift runs · RMB cancels</color>";
         internal const string LabelPlacingTeleport = "<color=#ffc847>Teleporting: click the map · drag to turn · Ctrl+wheel spread · RMB cancels</color>";
         internal const string LabelTimeHeader = "<color=#7f8a95>TIME</color>  ";
         internal const string LabelUnitsHeader = "<color=#7f8a95>UNITS</color>  ";
@@ -269,7 +274,8 @@ internal static class Constants
             "<b><color=#ffc847>UNITS</color></b>\n" +
             "LMB select · drag a box · Shift adds · click empty ground clears\n" +
             "RMB move · Shift+RMB run · Ctrl+RMB forced move (ignores enemies) · X halt\n" +
-            "Del remove · Ctrl+Del kill · Heal on the card (click a player to select them) · Alt+right-click teleport (or Teleport on the card, then click)\n\n" +
+            "Del remove · Ctrl+Del kill · Heal on the card (click a player to select them) · Alt+right-click teleport (or Teleport on the card, then click)\n" +
+            "Patrol (click the map) · Follow (click a unit) · Stance cycles stand/crouch/prone — on the card, host only, Shift runs\n\n" +
             "<b><color=#ffc847>EDITOR</color></b>\n" +
             "B units browser · T environment · I arsenal (gear of the selected unit) · N vision (night green, white, amber, then thermal white hot, black hot, fusion, rainbow, off) · P pause the world · H hide the interface · F1 this help · {1} leave\n\n" +
             "<b><color=#ffc847>TAKE CONTROL</color></b>\n" +

@@ -1,5 +1,6 @@
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
+using Perun.Client.Units;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -12,7 +13,19 @@ public class PerunMoveLogic : CustomLogic
     private const float StuckSeconds = 8f;
     private const int MaxRepaths = 6;
 
+    private const float FollowSpacing = 1.6f;
+    private const float FollowHold = 2.5f;
+    private const float FollowRepathMoved = 2f;
+    private const float FollowRunDistance = 12f;
+    private const float EyeHeight = 1.4f;
+    private const float HeadingStep = 1.5f;
+
+    private readonly SainGate _sain = new();
     private float _nextPathAt;
+    private bool _holding;
+    private Vector3 _lastGoal;
+    private Vector3 _heading;
+    private Vector3 _headingFrom;
 
     public PerunMoveLogic(BotOwner botOwner) : base(botOwner)
     {
@@ -21,6 +34,9 @@ public class PerunMoveLogic : CustomLogic
     public override void Start()
     {
         _nextPathAt = 0f;
+        _holding = false;
+        _sain.Start(BotOwner);
+        _heading = Vector3.zero;
     }
 
     public override void Stop()
@@ -35,14 +51,37 @@ public class PerunMoveLogic : CustomLogic
             return;
         }
 
+        if (_sain.Settling())
+        {
+            _nextPathAt = 0f;
+            return;
+        }
+
+        OrderStance stance = OrderService.StanceOf(BotOwner);
+        if (order.Follow != null)
+        {
+            UpdateFollow(order, stance);
+            return;
+        }
+
         Vector3 position = BotOwner.Position;
         Vector3 flat = order.Destination - position;
         float distance = new Vector2(flat.x, flat.z).magnitude;
         if (distance < ArriveDistance && Mathf.Abs(flat.y) < 2f)
         {
+            if (order.Route != null)
+            {
+                NextLeg(order);
+                return;
+            }
+
             OrderService.Complete(BotOwner);
             BotOwner.Mover.Sprint(false);
             BotOwner.Mover.Stop();
+            if (stance == OrderStance.Prone)
+            {
+                OrderService.ApplyStance(BotOwner, stance);
+            }
             return;
         }
 
@@ -68,10 +107,7 @@ public class PerunMoveLogic : CustomLogic
             return;
         }
 
-        BotOwner.SetPose(1f);
-        BotOwner.SetTargetMoveSpeed(1f);
-        BotOwner.Mover.Sprint(order.Run || order.Forced);
-        BotOwner.Steering.LookToMovingDirection();
+        Travel(stance, order.Run || order.Forced);
 
         if (now >= _nextPathAt)
         {
@@ -82,6 +118,115 @@ public class PerunMoveLogic : CustomLogic
                 order.Repaths++;
             }
         }
+    }
+
+    private void Travel(OrderStance stance, bool run)
+    {
+        if (BotOwner.BotLay.IsLay)
+        {
+            BotOwner.BotLay.GetUp(true);
+        }
+        BotOwner.SetPose(stance == OrderStance.Stand ? 1f : 0f);
+        BotOwner.SetTargetMoveSpeed(1f);
+        BotOwner.Mover.Sprint(run && stance == OrderStance.Stand);
+        BotOwner.Steering.LookToMovingDirection();
+    }
+
+    private void NextLeg(MoveOrder order)
+    {
+        order.RouteIndex++;
+        if (order.RouteIndex >= order.Route.Length)
+        {
+            if (!order.Loop)
+            {
+                OrderService.Complete(BotOwner);
+                BotOwner.Mover.Sprint(false);
+                BotOwner.Mover.Stop();
+                return;
+            }
+            order.RouteIndex = 0;
+        }
+
+        order.Destination = order.Route[order.RouteIndex];
+        order.BestDistance = float.MaxValue;
+        order.LastProgressAt = Time.time;
+        order.Repaths = 0;
+        order.Escorted.Clear();
+        _nextPathAt = 0f;
+    }
+
+    private void UpdateFollow(MoveOrder order, OrderStance stance)
+    {
+        Player target = order.Follow;
+        if (!OrderService.IsAlive(target))
+        {
+            OrderService.Complete(BotOwner);
+            BotOwner.Mover.Sprint(false);
+            BotOwner.Mover.Stop();
+            return;
+        }
+
+        // The wedge turns with where the target walks, not where it looks: a player glancing around would shuffle it.
+        Vector3 walked = target.Position - _headingFrom;
+        walked.y = 0f;
+        if (_heading == Vector3.zero)
+        {
+            Vector3 look = target.LookDirection;
+            look.y = 0f;
+            _heading = look.sqrMagnitude > 0.01f ? look.normalized : Vector3.forward;
+            _headingFrom = target.Position;
+        }
+        else if (walked.sqrMagnitude > HeadingStep * HeadingStep)
+        {
+            _heading = walked.normalized;
+            _headingFrom = target.Position;
+        }
+
+        Vector3 slot = target.Position + Formation.Wedge(order.FollowIndex, FollowSpacing, _heading) - _heading * FollowHold;
+        order.Destination = slot;
+
+        Vector3 flat = slot - BotOwner.Position;
+        float distance = new Vector2(flat.x, flat.z).magnitude;
+        float now = Time.time;
+        Vector3 moved = slot - _lastGoal;
+
+        if (_holding)
+        {
+            if (moved.sqrMagnitude <= FollowRepathMoved * FollowRepathMoved)
+            {
+                BotOwner.Steering.LookToPoint(target.Position + Vector3.up * EyeHeight);
+                return;
+            }
+            _holding = false;
+            _nextPathAt = 0f;
+        }
+        else if (distance < ArriveDistance && Mathf.Abs(flat.y) < 2f)
+        {
+            _holding = true;
+            _lastGoal = slot;
+            BotOwner.Mover.Sprint(false);
+            BotOwner.Mover.Stop();
+            if (stance == OrderStance.Prone)
+            {
+                OrderService.ApplyStance(BotOwner, stance);
+            }
+            return;
+        }
+
+        Travel(stance, order.Run || order.Forced || distance > FollowRunDistance);
+
+        if (now >= _nextPathAt || moved.sqrMagnitude > FollowRepathMoved * FollowRepathMoved)
+        {
+            _nextPathAt = now + RepathSeconds;
+            _lastGoal = slot;
+            GoToSlot(slot);
+        }
+    }
+
+    private void GoToSlot(Vector3 slot)
+    {
+        Vector3 goal = NavMesh.SamplePosition(slot, out NavMeshHit hit, 2f, NavMesh.AllAreas) ? hit.position : slot;
+        BotOwner.GoToPoint(goal, true, ArriveDistance * 0.8f, false, false);
     }
 
     // Verbose only: what holds a bot in place while its order runs (combat pauses, a blocked mover, no path).
