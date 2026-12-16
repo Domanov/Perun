@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
+using Perun.Client.Compat;
 using UnityEngine;
 using static Perun.Client.Orders.Constants.PerunOrderLayer;
 
@@ -63,6 +64,8 @@ public class PerunOrderLayer : CustomLayer
         return order.Returning || !InCombat(bot);
     }
 
+    private const float CombatMemorySeconds = 4f;
+
     public override Action GetNextAction() => new(typeof(PerunMoveLogic), BrainReasonOrder);
 
     public override bool IsCurrentActionEnding() => !OrderService.TryGet(BotOwner, out _);
@@ -83,12 +86,12 @@ public class PerunOrderLayer : CustomLayer
             return false;
         }
 
-        if (memory.IsUnderFire)
+        if (memory.IsUnderFire || SainCompat.TimeSinceSenseEnemy(bot) < CombatMemorySeconds)
         {
             return true;
         }
 
         EnemyInfo enemy = memory.GoalEnemy;
-        return enemy != null && (enemy.IsVisible || Time.time - enemy.PersonalLastSeenTime < 4f);
+        return enemy != null && (enemy.IsVisible || Time.time - enemy.PersonalLastSeenTime < CombatMemorySeconds);
     }
 }
