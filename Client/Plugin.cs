@@ -121,6 +121,7 @@ public class Plugin : BaseUnityPlugin
     {
         Compat.OrbitCompat.Enable();
         Compat.FovFixCompat.Enable();
+        Compat.WinterCompat.Enable();
         Compat.RealismCompat.Enable();
         Compat.FikaDeathGuard.Enable();
         Compat.FikaBridgeLoader.Load(System.IO.Path.GetDirectoryName(Info.Location), gameObject, Config);

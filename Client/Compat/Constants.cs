@@ -56,6 +56,17 @@ internal static class Constants
         internal const string PropertyIsHeadless = "IsHeadless";
     }
 
+    internal static class WinterCompat
+    {
+        internal const string TypeWinterPlugin = "WinterOutbreak.WinterOutbreakPlugin";
+
+        internal const string MethodUpdateSnowDepth = "UpdateSnowDepth";
+        internal const string MethodUpdateFarSnow = "UpdateFarSnow";
+        internal const string MethodUpdateTreeSnow = "UpdateTreeSnow";
+
+        internal const string HarmonyWinter = ".winter";
+    }
+
     internal static class FovFixCompat
     {
         internal const string MethodSetCompensationScale = "SetCompensationScale";
