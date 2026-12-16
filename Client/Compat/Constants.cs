@@ -141,8 +141,10 @@ internal static class Constants
         internal const string TypeBotComponent = "SAIN.Components.BotComponent";
         internal const string TypeSquad = "SAIN.BotController.Classes.Squad";
         internal const string TypePlayerComponent = "SAIN.Components.PlayerComponentSpace.PlayerComponent";
+        internal const string TypeExternal = "SAIN.Interop.SAINExternal";
 
         internal const string MethodManualUpdate = "ManualUpdate";
+        internal const string MethodTimeSinceSenseEnemy = "TimeSinceSenseEnemy";
         internal const string MethodAssignSquadLeader = "assignSquadLeader";
         internal const string MethodIsPlayerAnEnemy = "IsPlayerAnEnemy";
         internal const string MethodRemoveEnemy = "RemoveEnemy";
