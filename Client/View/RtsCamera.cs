@@ -176,6 +176,12 @@ internal sealed class RtsCamera
             }
             else
             {
+                // Collision can hold the camera far inside the wanted zoom; zooming in from the wanted zoom would spend
+                // notches with no visible change.
+                if (wheel > 0f && _collisionDistance < _targetDistance)
+                {
+                    _targetDistance = _collisionDistance;
+                }
                 _targetDistance *= Mathf.Pow(0.88f, wheel * Plugin.ZoomSpeed.Value);
             }
         }
