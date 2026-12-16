@@ -178,6 +178,9 @@ internal static class Commands
     public static int Follow(IReadOnlyList<Player> units, Player target, bool run) =>
         Remote == null ? OrderService.Follow(Copy(units), target, run) : 0;
 
+    public static int Defend(IReadOnlyList<Player> units, Vector3 center, float radius) =>
+        Remote == null ? OrderService.Defend(Copy(units), center, radius) : 0;
+
     public static int HealOrder(IReadOnlyList<Player> units) =>
         Remote == null ? ItemOrders.Heal(Copy(units)) : 0;
 

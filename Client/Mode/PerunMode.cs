@@ -75,6 +75,7 @@ internal sealed class PerunMode
     private bool _followArmed;
     private bool _moveArmed;
     private bool _grenadeArmed;
+    private bool _defendArmed;
     private Player _settling;
     private readonly CameraFlight _flight = new();
     private bool _flyingBack;
@@ -116,6 +117,9 @@ internal sealed class PerunMode
         Picker.IsPlacing = IsPlacing;
         Picker.ScreenClickHandler = ClickOnScreen;
         Picker.OrderHandler = IssueOrder;
+        Picker.CanCircle = () => Commands.CanUseOrders && !SelectionWatchOnly;
+        Picker.DefendArmed = () => _defendArmed;
+        Picker.DefendHandler = DefendAt;
         Picker.IsLinking = () => Hud?.Spawn.Linking == true;
         Picker.LinkHandler = LinkUnits;
         Picker.UnlinkHandler = UnlinkUnit;
@@ -232,6 +236,7 @@ internal sealed class PerunMode
         _followArmed = false;
         _moveArmed = false;
         _grenadeArmed = false;
+        _defendArmed = false;
         Hud?.Events.Disarm();
         _teleportArmed = true;
         Notify(LabelPickTeleport);
@@ -262,6 +267,7 @@ internal sealed class PerunMode
         _patrolArmed = false;
         _followArmed = false;
         _grenadeArmed = false;
+        _defendArmed = false;
         Hud?.Spawn.Disarm();
         Hud?.Events.Disarm();
         _moveArmed = true;
@@ -283,6 +289,32 @@ internal sealed class PerunMode
     }
 
     public bool GrenadeArmed => _grenadeArmed;
+
+    public bool DefendArmed => _defendArmed;
+
+    // The Defend tile arms a right-click: a plain one defends the default circle, a drag sizes it.
+    public void ArmDefend()
+    {
+        if (ArmOrder())
+        {
+            Hud?.Events.Disarm();
+            _defendArmed = true;
+            Notify(LabelPickDefend);
+        }
+    }
+
+    public void DisarmDefend() => _defendArmed = false;
+
+    private void DefendAt(Vector3 center, float radius)
+    {
+        _defendArmed = false;
+        if (OnlyWatchable())
+        {
+            return;
+        }
+        int defending = Commands.Defend(Picker.Selection, center, radius);
+        Notify(defending == 0 ? LabelSelectBotsFirst : string.Format(LabelDefending, defending, Mathf.RoundToInt(Mathf.Clamp(radius, OrderService.DefendMinRadius, OrderService.DefendMaxRadius))));
+    }
 
     public void ArmGrenade()
     {
@@ -350,6 +382,7 @@ internal sealed class PerunMode
         _followArmed = false;
         _moveArmed = false;
         _grenadeArmed = false;
+        _defendArmed = false;
         Hud?.Spawn.Disarm();
         return true;
     }
@@ -1027,6 +1060,7 @@ internal sealed class PerunMode
         {
             _moveArmed = false;
             _grenadeArmed = false;
+            _defendArmed = false;
             IssueOrder(point, ShiftHeld(), Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
             return true;
         }
@@ -1034,6 +1068,7 @@ internal sealed class PerunMode
         if (_grenadeArmed)
         {
             _grenadeArmed = false;
+            _defendArmed = false;
             GrenadeResult thrown = Commands.Grenade(Picker.Selection, point);
             Notify(thrown == GrenadeResult.Thrown ? LabelGrenadeThrown : thrown == GrenadeResult.NoGrenade ? LabelNoGrenades : LabelGrenadeOutOfReach);
             return true;
@@ -1117,12 +1152,13 @@ internal sealed class PerunMode
 
     private bool CancelPlacing()
     {
-        if (_patrolArmed || _followArmed || _moveArmed || _grenadeArmed)
+        if (_patrolArmed || _followArmed || _moveArmed || _grenadeArmed || _defendArmed)
         {
             _patrolArmed = false;
             _followArmed = false;
             _moveArmed = false;
             _grenadeArmed = false;
+            _defendArmed = false;
             Notify(LabelOrderCancelled);
             return true;
         }
@@ -1386,6 +1422,7 @@ internal sealed class PerunMode
         _followArmed = false;
         _moveArmed = false;
         _grenadeArmed = false;
+        _defendArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
@@ -1490,6 +1527,7 @@ internal sealed class PerunMode
         _followArmed = false;
         _moveArmed = false;
         _grenadeArmed = false;
+        _defendArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;

@@ -60,6 +60,8 @@ internal sealed class PerunHud
     private const int OrderMaxDots = 60;
     private const float OrderDotSize = 4f;
     private const float RoutePointSize = 9f;
+    private const int CircleMinDots = 24;
+    private const int CircleMaxDots = 96;
     private const float EditorWidth = 640f;
     private const float EditorMinWidth = 480f;
     private static readonly string[] Spinner = { SpinnerFrameOne, SpinnerFrameTwo, SpinnerFrameThree, SpinnerFrameFour };
@@ -797,6 +799,14 @@ internal sealed class PerunHud
             }
         }
 
+        if (picker.Circling)
+        {
+            Color previous = GUI.color;
+            GUI.color = Theme.Order;
+            DottedCircle(camera, picker.CircleCenter, picker.CircleRadius);
+            GUI.color = previous;
+        }
+
         if (picker.Dragging)
         {
             Color tint = Plugin.SelectionColor.Value;
@@ -923,7 +933,16 @@ internal sealed class PerunHud
         DottedLine(camera, unit.Position, target);
 
         BotOwner bot = unit.AIData?.BotOwner;
-        if (OrderService.TryGet(bot, out MoveOrder order) && order.Route != null && order.Route.Length > 1)
+        if (!OrderService.TryGet(bot, out MoveOrder order))
+        {
+            GUI.color = previous;
+            return;
+        }
+        if (order.Defend)
+        {
+            DottedCircle(camera, order.Center, order.Radius);
+        }
+        if (order.Route != null && order.Route.Length > 1)
         {
             Vector3[] route = order.Route;
             for (int i = 1; i < route.Length; i++)
@@ -943,6 +962,25 @@ internal sealed class PerunHud
             }
         }
         GUI.color = previous;
+    }
+
+    private void DottedCircle(Camera camera, Vector3 center, float radius)
+    {
+        _dot ??= Dot(32);
+        int dots = Mathf.Clamp(Mathf.RoundToInt(radius * Mathf.PI * 2f / OrderDotSpacing), CircleMinDots, CircleMaxDots);
+        for (int i = 0; i < dots; i++)
+        {
+            float angle = i * Mathf.PI * 2f / dots;
+            Vector3 point = center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius;
+            if (CursorPicker.ToScreen(camera, point, out Vector2 screen))
+            {
+                GUI.DrawTexture(new Rect(screen.x - OrderDotSize / 2f, screen.y - OrderDotSize / 2f, OrderDotSize, OrderDotSize), _dot);
+            }
+        }
+        if (CursorPicker.ToScreen(camera, center, out Vector2 middle))
+        {
+            GUI.DrawTexture(new Rect(middle.x - RoutePointSize / 2f, middle.y - RoutePointSize / 2f, RoutePointSize, RoutePointSize), _dot);
+        }
     }
 
     private void DottedLine(Camera camera, Vector3 from, Vector3 to)
@@ -1063,6 +1101,7 @@ internal sealed class PerunHud
             : _mode.TeleportArmed ? LabelPlacingTeleport
             : _mode.MoveArmed ? LabelPlacingMove
             : _mode.GrenadeArmed ? LabelPlacingGrenade
+            : _mode.DefendArmed ? LabelPlacingDefend
             : _mode.PatrolArmed ? LabelPlacingPatrol
             : _mode.FollowArmed ? LabelPlacingFollow
             : _events.Armed ? LabelPlacingMortar

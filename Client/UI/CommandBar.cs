@@ -47,7 +47,8 @@ internal sealed class CommandBar
         Crouch,
         Prone,
         Grenade,
-        HealOrder
+        HealOrder,
+        Defend
     }
 
     private static readonly string[] TileNames =
@@ -56,19 +57,19 @@ internal sealed class CommandBar
         TileTeleport, TileDeselect, TileRemove, TileKill,
         TileMove, TileHalt, TilePatrol, TileFollow,
         LabelStand, LabelCrouch, LabelProne,
-        TileGrenade, TileHealOrder
+        TileGrenade, TileHealOrder, TileDefend
     };
 
     private static readonly string[] TileGlyphs =
     {
         GlyphFlyTo, GlyphLockCam, GlyphControl, GlyphHeal, GlyphTeleport, GlyphDeselect, GlyphRemove, GlyphKill,
         GlyphMove, GlyphHalt, GlyphPatrol, GlyphFollow, GlyphStand, GlyphCrouch, GlyphProne,
-        GlyphGrenade, GlyphHealOrder
+        GlyphGrenade, GlyphHealOrder, GlyphDefend
     };
 
     private static readonly string[] TileKeys =
     {
-        KeyFlyTo, KeyLockCam, null, null, KeyTeleport, null, KeyRemove, KeyKill, KeyMove, KeyHalt, null, null, null, null, null, null, null
+        KeyFlyTo, KeyLockCam, null, null, KeyTeleport, null, KeyRemove, KeyKill, KeyMove, KeyHalt, null, null, null, null, null, null, null, KeyDefend
     };
 
     private static readonly string[] StanceNames = { LabelStand, LabelCrouch, LabelProne };
@@ -121,7 +122,11 @@ internal sealed class CommandBar
             b.Clear();
             b.Append(unit.Profile != null && Bots.IsBot(unit) ? SpawnNames.Of(unit.Profile.Info.Settings.Role) : LabelPlayer);
             b.Append('\n');
-            if (Commands.TryGetOrder(unit, out Vector3 destination, out bool run, out bool forced))
+            if (OrderService.TryGet(unit.AIData?.BotOwner, out MoveOrder defend) && defend.Defend)
+            {
+                b.Append(MarkupColorOpen + ColorAccent + ">").Append(defend.Returning ? LabelReturningInfo : string.Empty).Append(LabelDefendingInfo).Append(MarkupColorEnd).Append(Mathf.RoundToInt(defend.Radius)).Append(LabelMetersRadius);
+            }
+            else if (Commands.TryGetOrder(unit, out Vector3 destination, out bool run, out bool forced))
             {
                 b.Append(MarkupColorOpen + ColorAccent + ">").Append(forced ? LabelForcedMove : run ? LabelRunning : LabelMoving).Append(MarkupColorEnd).Append(SeparatorDot).Append(Mathf.RoundToInt(Vector3.Distance(unit.Position, destination))).Append(LabelMetersToGo);
             }
@@ -323,6 +328,17 @@ internal sealed class CommandBar
         if (GUI.Toggle(Cell(grid, 4, 0), grenade, _labels[(int)Tile.Grenade], Theme.OrderTile) && !grenade)
         {
             mode.ArmGrenade();
+        }
+        GUI.enabled = actionable && _canOrders;
+        bool defending = mode.DefendArmed;
+        bool defend = GUI.Toggle(Cell(grid, 4, 1), defending, _labels[(int)Tile.Defend], Theme.OrderTile);
+        if (defend && !defending)
+        {
+            mode.ArmDefend();
+        }
+        else if (!defend && defending)
+        {
+            mode.DisarmDefend();
         }
         GUI.enabled = actionable && _canOrders && _anyMeds;
         if (GUI.Button(Cell(grid, 3, 1), _labels[(int)Tile.HealOrder], Theme.OrderTile))

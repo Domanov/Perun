@@ -20,6 +20,7 @@ public class PerunMoveLogic : CustomLogic
     private const float FollowRunDistance = 12f;
     private const float EyeHeight = 1.4f;
     private const float HeadingStep = 1.5f;
+    private const float GuardLookDistance = 10f;
 
     private readonly SainGate _sain = new();
     private float _nextPathAt;
@@ -62,6 +63,11 @@ public class PerunMoveLogic : CustomLogic
         if (order.Follow != null)
         {
             UpdateFollow(order, stance);
+            return;
+        }
+        if (order.Defend)
+        {
+            UpdateDefend(order, stance);
             return;
         }
 
@@ -221,6 +227,50 @@ public class PerunMoveLogic : CustomLogic
             _nextPathAt = now + RepathSeconds;
             _lastGoal = slot;
             GoToSlot(slot);
+        }
+    }
+
+    private void UpdateDefend(MoveOrder order, OrderStance stance)
+    {
+        Vector3 flat = order.Destination - BotOwner.Position;
+        float distance = new Vector2(flat.x, flat.z).magnitude;
+        if (distance < ArriveDistance && Mathf.Abs(flat.y) < 2f)
+        {
+            if (!_holding)
+            {
+                _holding = true;
+                BotOwner.Mover.Sprint(false);
+                BotOwner.Mover.Stop();
+                if (stance == OrderStance.Prone)
+                {
+                    OrderService.ApplyStance(BotOwner, stance);
+                }
+            }
+            if (stance == OrderStance.Crouch)
+            {
+                BotOwner.SetPose(0f);
+            }
+
+            Vector3 outward = order.Destination - order.Center;
+            outward.y = 0f;
+            if (outward.sqrMagnitude > 0.25f)
+            {
+                BotOwner.Steering.LookToPoint(order.Destination + outward.normalized * GuardLookDistance + Vector3.up * EyeHeight);
+            }
+            return;
+        }
+
+        if (_holding)
+        {
+            _holding = false;
+            _nextPathAt = 0f;
+        }
+        Travel(stance, order.Run || order.Returning);
+        float now = Time.time;
+        if (now >= _nextPathAt)
+        {
+            _nextPathAt = now + RepathSeconds;
+            GoToSlot(order.Destination);
         }
     }
 

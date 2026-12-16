@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- ORDERS: Defend. Hold right mouse on the map and drag to size a circle (3-60 m), or arm the Defend tile and right-click for a 10 m one. The bots take posts on a ring inside it, face outward and keep their stance. In a fight they use their own AI (SAIN or the game's) inside the circle; a bot chasing more than 3 m past the edge is walked back until it is well inside. A plain right-click still moves (now on release). Host only.
 - Order lines: dotted lines from the selected units to where their orders take them, and patrol routes with their turning points (amber for forced orders). F12 Display → Order lines turns them off.
 - Perun's order layers now sit above every game and SAIN layer, SAIN's debug layer included. With Verbose logging on, the log names any layer that still runs a bot instead of its order.
 - ORDERS: Heal (the bots treat themselves with the meds they carry, part by part until nothing is left to treat) and Grenade (click the map; the nearest selected bot with a grenade and an arc to the point throws one). Each tile is greyed out unless at least one selected bot carries what it needs. Host only. The GAME MASTER heal is now called Restore health.

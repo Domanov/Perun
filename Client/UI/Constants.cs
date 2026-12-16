@@ -272,6 +272,7 @@ internal static class Constants
         internal const string LabelLockRelease = " · L or WASD releases</color>";
         internal const string LabelPlacingGroupClick = "<color=#ffc847>Placing group: click · drag to turn · Ctrl+wheel spread · RMB cancels</color>";
         internal const string LabelPlacingClickThe = "<color=#ffc847>Placing: click the map · drag to turn · RMB cancels</color>";
+        internal const string LabelPlacingDefend = "<color=#ffc847>Defend: right-click the centre · hold and drag to size the circle</color>";
         internal const string LabelPlacingGrenade = "<color=#ffc847>Grenade: click where to throw · RMB cancels</color>";
         internal const string LabelPlacingMove = "<color=#ffc847>Move: click the map · Shift runs · Ctrl forces · RMB cancels</color>";
         internal const string LabelPlacingPatrol = "<color=#ffc847>Patrol: click the map · Shift runs · RMB cancels</color>";
@@ -336,6 +337,9 @@ internal static class Constants
         internal const string LabelYoursSuffix = " yours · ";
         internal const string LabelWithOrders = " with orders\nRMB on the map or Move to send them";
         internal const string LabelForcedMove = "Forced move";
+        internal const string LabelDefendingInfo = "Defending ";
+        internal const string LabelReturningInfo = "Returning to post · ";
+        internal const string LabelMetersRadius = " m circle";
         internal const string LabelRunning = "Running";
         internal const string LabelMoving = "Moving";
         internal const string LabelMetersToGo = " m to go";
@@ -357,6 +361,7 @@ internal static class Constants
         internal const string TilePatrol = "Patrol";
         internal const string TileFollow = "Follow";
         internal const string TileGrenade = "Grenade";
+        internal const string TileDefend = "Defend";
         internal const string TileHealOrder = "Heal";
 
         internal const string GlyphFlyTo = "⌖";
@@ -372,6 +377,7 @@ internal static class Constants
         internal const string GlyphPatrol = "⟲";
         internal const string GlyphFollow = "⇉";
         internal const string GlyphGrenade = "✹";
+        internal const string GlyphDefend = "◉";
         internal const string GlyphHealOrder = "✚";
         internal const string GlyphStand = "▲";
         internal const string GlyphCrouch = "▼";
@@ -384,6 +390,7 @@ internal static class Constants
         internal const string KeyKill = "^Del";
         internal const string KeyMove = "RMB";
         internal const string KeyHalt = "X";
+        internal const string KeyDefend = "RMB drag";
     }
 
     internal static class RoleCatalog

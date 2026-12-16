@@ -29,6 +29,11 @@ internal sealed class MoveOrder
     public float LastProgressAt;
     public int Repaths;
     public bool TakeoverReported;
+    // Defend: Destination is the bot's post inside the circle; the order never completes on arrival.
+    public bool Defend;
+    public Vector3 Center;
+    public float Radius;
+    public bool Returning;
     public readonly HashSet<BotOwner> Escorted = new();
 }
 
@@ -96,7 +101,7 @@ internal static class OrderService
         {
             BotOwner bot = entry.Key;
             MoveOrder order = entry.Value;
-            if (order.TakeoverReported || (!order.Forced && PerunOrderLayer.InCombat(bot)) || ItemOrders.TryGet(bot, out _))
+            if (order.TakeoverReported || (!order.Forced && !order.Returning && PerunOrderLayer.InCombat(bot)) || ItemOrders.TryGet(bot, out _))
             {
                 continue;
             }
@@ -187,6 +192,44 @@ internal static class OrderService
         if (bots.Count > 0)
         {
             Plugin.Log.LogInfo($"Order: {bots.Count} unit(s) patrol between their positions and {point}");
+        }
+        return bots.Count;
+    }
+
+    public const float DefendMinRadius = 3f;
+    public const float DefendMaxRadius = 60f;
+    public const float DefendDefaultRadius = 10f;
+    private const float DefendPostRing = 0.5f;
+
+    // Posts on a ring at half the radius, so a group covers the circle facing outward; one bot holds the centre.
+    public static int Defend(IList<Player> units, Vector3 center, float radius)
+    {
+        CheckWorld();
+        radius = Mathf.Clamp(radius, DefendMinRadius, DefendMaxRadius);
+        List<BotOwner> bots = AliveBots(units, null);
+        bots.Sort((a, b) => (a.Position - center).sqrMagnitude.CompareTo((b.Position - center).sqrMagnitude));
+        for (int i = 0; i < bots.Count; i++)
+        {
+            Vector3 post = center;
+            if (bots.Count > 1)
+            {
+                float angle = i * Mathf.PI * 2f / bots.Count;
+                Vector3 candidate = center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * (radius * DefendPostRing);
+                post = NavSnap.Snap(candidate, center, SnapRadius);
+            }
+            Begin(bots[i], new MoveOrder
+            {
+                Destination = post,
+                Defend = true,
+                Center = center,
+                Radius = radius,
+                LastProgressAt = Time.time
+            });
+        }
+
+        if (bots.Count > 0)
+        {
+            Plugin.Log.LogInfo($"Order: {bots.Count} unit(s) defend {radius:F0} m around {center}");
         }
         return bots.Count;
     }
