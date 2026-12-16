@@ -62,6 +62,8 @@ internal static class WinterCompat
     private static int _overlayCursor;
     private static float _nextUncover;
     private static bool _uncoverBroken;
+    private static object _checkedArea;
+    private static readonly HashSet<Renderer> NotSurfaces = new();
 
     // The snow hides floor decals and flat decal-shader overlays it covers and gives them back only when the raid ends,
     // so once its detailed area moves on (with the bot you control, or behind the RTS camera) those spots show neither
@@ -84,18 +86,27 @@ internal static class WinterCompat
             return;
         }
         harmony.Patch(hide, postfix: new HarmonyMethod(typeof(WinterCompat), nameof(UncoverBareGround)));
-        Plugin.Log.LogInfo("Winter Outbreak: ground it left bare is given back in RTS mode");
+        Plugin.Log.LogInfo("Winter Outbreak: road meshes stay drawn; ground it left bare is given back in RTS mode");
     }
 
     private static void UncoverBareGround(object __instance)
     {
-        if (_uncoverBroken || !Plugin.Mode.Active || Time.time < _nextUncover)
+        if (_uncoverBroken || Time.time < _nextUncover)
         {
             return;
         }
         _nextUncover = Time.time + UncoverInterval;
         try
         {
+            int surfaces = KeepSurfaces(__instance);
+            if (surfaces > 0 && Plugin.Verbose.Value)
+            {
+                Plugin.Log.LogInfo($"Winter Outbreak: gave back {surfaces} road or floor mesh(es) it took for decals");
+            }
+            if (!Plugin.Mode.Active)
+            {
+                return;
+            }
             int decals = UncoverDecals(__instance);
             int overlays = UncoverOverlays(__instance);
             if ((decals > 0 || overlays > 0) && Plugin.Verbose.Value)
@@ -108,6 +119,81 @@ internal static class WinterCompat
             _uncoverBroken = true;
             Plugin.Log.LogWarning($"Winter Outbreak: stopped giving back bare ground: {ex.GetBaseException().Message}");
         }
+    }
+
+    // Some maps draw whole road and floor meshes with a deferred decal shader (Ground Zero's roads: LOD0/LOD1 decal,
+    // LOD2 opaque). The snow takes them for thin decals and hides a whole road once any part of it is under snow,
+    // leaving holes wherever its snow doesn't reach. A decal-shader mesh whose LOD group also holds an opaque mesh is
+    // the surface itself: it is shown and kept out of the snow's lists.
+    private static int KeepSurfaces(object area)
+    {
+        if (!ReferenceEquals(area, _checkedArea))
+        {
+            _checkedArea = area;
+            NotSurfaces.Clear();
+        }
+        int given = 0;
+        if (_hiddenOverlays.GetValue(area) is List<Renderer> hidden)
+        {
+            for (int i = hidden.Count - 1; i >= 0; i--)
+            {
+                Renderer overlay = hidden[i];
+                if (overlay != null && IsSurface(overlay))
+                {
+                    overlay.enabled = true;
+                    hidden.RemoveAt(i);
+                    given++;
+                }
+            }
+        }
+        if (_floorOverlays.GetValue(area) is List<Renderer> floor)
+        {
+            for (int i = floor.Count - 1; i >= 0; i--)
+            {
+                Renderer overlay = floor[i];
+                if (overlay != null && IsSurface(overlay))
+                {
+                    floor.RemoveAt(i);
+                }
+            }
+        }
+        return given;
+    }
+
+    private static bool IsSurface(Renderer overlay)
+    {
+        if (NotSurfaces.Contains(overlay))
+        {
+            return false;
+        }
+        LODGroup group = overlay.GetComponentInParent<LODGroup>();
+        if (group != null)
+        {
+            foreach (LOD lod in group.GetLODs())
+            {
+                foreach (Renderer other in lod.renderers)
+                {
+                    if (other != null && !UsesDecalShader(other))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        NotSurfaces.Add(overlay);
+        return false;
+    }
+
+    private static bool UsesDecalShader(Renderer renderer)
+    {
+        foreach (Material material in renderer.sharedMaterials)
+        {
+            if (material != null && material.shader != null && material.shader.name.StartsWith(ShaderDecalPrefix, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int UncoverDecals(object area)

@@ -88,6 +88,7 @@ internal static class Constants
         internal const string HarmonyWinter = ".winter";
 
         internal const string TypeVoxelSnowArea = "WinterOutbreak.VoxelSnowArea";
+        internal const string ShaderDecalPrefix = "Decal/";
         internal const string MethodHideDecalsUnderSnow = "HideDecalsUnderSnow";
         internal const string MethodIsUnderSnow = "IsUnderSnow";
         internal const string MethodIsOverlayUnderSnow = "IsOverlayUnderSnow";

@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Winter Outbreak: its detailed snow, far snow and tree snow follow the bot you control instead of staying around your own character. In RTS mode, road and floor decals it hid under snow come back once that snow has moved on, instead of leaving black ground.
+- Winter Outbreak: its detailed snow, far snow and tree snow follow the bot you control instead of staying around your own character. Road and floor meshes it took for decals (Ground Zero's roads) are no longer hidden, which left holes into the level below; in RTS mode, decals it hid under snow come back once that snow has moved on.
 - Grenade orders show a red marker where the bot is throwing. Grenades and meds given through the arsenal crate count right away.
 - Soft orders and Defend give way to a fight under SAIN too (SAIN keeps its own enemies, which Perun now reads).
 - ORDERS: Defend. Hold right mouse on the map and drag to size a circle (3-60 m), or arm the Defend tile and right-click for a 10 m one. The bots take posts on a ring inside it, face outward and keep their stance. In a fight they use their own AI (SAIN or the game's) inside the circle; a bot chasing more than 3 m past the edge is walked back until it is well inside. A plain right-click still moves (now on release). Host only.
