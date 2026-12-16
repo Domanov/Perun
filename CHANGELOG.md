@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Order lines: dotted lines from the selected units to where their orders take them, and patrol routes with their turning points (amber for forced orders). F12 Display → Order lines turns them off.
+- Perun's order layers now sit above every game and SAIN layer, SAIN's debug layer included. With Verbose logging on, the log names any layer that still runs a bot instead of its order.
 - ORDERS: Heal (the bots treat themselves with the meds they carry, part by part until nothing is left to treat) and Grenade (click the map; the nearest selected bot with a grenade and an arc to the point throws one). Each tile is greyed out unless at least one selected bot carries what it needs. Host only. The GAME MASTER heal is now called Restore health.
 - Zooming in no longer spends wheel notches with no visible change after the camera was held close by a wall or roof while zoomed out.
 - New interface layout: the selection card is now a command bar along the bottom, with the unit's info, a GAME MASTER grid (fly to, lock camera, control, heal, teleport, deselect, remove, kill) and an ORDERS grid (move, halt, patrol, follow, stand/crouch/prone). The Move tile arms a move for the next click, like right-click. Orders that can't be given stay greyed out with the reason in the section title.

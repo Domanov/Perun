@@ -9,7 +9,8 @@ namespace Perun.Client.Orders;
 
 public class PerunOrderLayer : CustomLayer
 {
-    public const int LayerPriority = 95;
+    // Above every game and SAIN layer (SAIN's top one, its debug layer, is 99).
+    public const int LayerPriority = 150;
 
     public static readonly List<string> Brains = new()
     {

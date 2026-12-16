@@ -28,6 +28,7 @@ internal sealed class MoveOrder
     public float BestDistance = float.MaxValue;
     public float LastProgressAt;
     public int Repaths;
+    public bool TakeoverReported;
     public readonly HashSet<BotOwner> Escorted = new();
 }
 
@@ -82,6 +83,31 @@ internal static class OrderService
 
         _nextPrune = now + PruneInterval;
         CheckWorld();
+        if (Plugin.Verbose.Value)
+        {
+            ReportTakeovers();
+        }
+    }
+
+    // Names whichever layer still runs a bot that its order should be driving, once per order.
+    private static void ReportTakeovers()
+    {
+        foreach (KeyValuePair<BotOwner, MoveOrder> entry in Orders)
+        {
+            BotOwner bot = entry.Key;
+            MoveOrder order = entry.Value;
+            if (order.TakeoverReported || (!order.Forced && PerunOrderLayer.InCombat(bot)) || ItemOrders.TryGet(bot, out _))
+            {
+                continue;
+            }
+
+            string layer = DrakiaXYZ.BigBrain.Brains.BrainManager.GetActiveLayerName(bot);
+            if (layer != Constants.PerunOrderLayer.BrainLayerOrder)
+            {
+                order.TakeoverReported = true;
+                Plugin.Log.LogInfo($"Order: {bot.Profile?.Nickname} is run by layer '{layer}' instead of its order");
+            }
+        }
     }
 
     public static bool TryGet(BotOwner bot, out MoveOrder order)
