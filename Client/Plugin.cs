@@ -53,6 +53,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<bool> ShowStatusBar;
     internal static ConfigEntry<bool> EntityListCollapsed;
     internal static ConfigEntry<bool> TileIcons;
+    internal static ConfigEntry<bool> OrderLines;
 
     internal static ConfigEntry<bool> Verbose;
     internal static ConfigEntry<string> GameMasterPassword;
@@ -221,6 +222,8 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription(ConfigDescriptionSelectionColour, null, new ConfigurationManagerAttributes { Order = 85 }));
         TileIcons = Config.Bind(ConfigSectionDisplay, ConfigKeyCommandIcons, true,
             new ConfigDescription(ConfigDescriptionCommandIcons, null, new ConfigurationManagerAttributes { Order = 84 }));
+        OrderLines = Config.Bind(ConfigSectionDisplay, ConfigKeyOrderLines, true,
+            new ConfigDescription(ConfigDescriptionOrderLines, null, new ConfigurationManagerAttributes { Order = 83 }));
 
         // Toggled in game (top bar, 1-4, chevrons); kept in the config so they last between raids.
         ShowEntityList = Config.Bind(ConfigSectionDisplay, ConfigKeyShowEntityList, true,

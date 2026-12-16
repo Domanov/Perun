@@ -56,6 +56,10 @@ internal sealed class PerunHud
     private const float JobHeight = 44f;
     private const int StrikeAreaDotsPerEdge = 12;
     private static readonly Color StrikeAreaColor = new(1f, 0.35f, 0.2f, 0.9f);
+    private const float OrderDotSpacing = 1.5f;
+    private const int OrderMaxDots = 60;
+    private const float OrderDotSize = 4f;
+    private const float RoutePointSize = 9f;
     private const float EditorWidth = 640f;
     private const float EditorMinWidth = 480f;
     private static readonly string[] Spinner = { SpinnerFrameOne, SpinnerFrameTwo, SpinnerFrameThree, SpinnerFrameFour };
@@ -778,7 +782,16 @@ internal sealed class PerunHud
         IReadOnlyList<Player> selected = picker.Selection;
         for (int i = 0; i < selected.Count; i++)
         {
-            if (Commands.TryGetOrder(selected[i], out Vector3 target, out _, out bool forcedOrder) && CursorPicker.ToScreen(camera, target, out Vector2 destination))
+            Player unit = selected[i];
+            if (!Commands.TryGetOrder(unit, out Vector3 target, out _, out bool forcedOrder))
+            {
+                continue;
+            }
+            if (Plugin.OrderLines.Value)
+            {
+                DrawOrderLine(camera, unit, target, forcedOrder);
+            }
+            if (CursorPicker.ToScreen(camera, target, out Vector2 destination))
             {
                 GUI.Label(new Rect(destination.x - 20f, destination.y - 20f, 40f, 40f), forcedOrder ? MarkerForced : MarkerMove, _marker);
             }
@@ -900,6 +913,49 @@ internal sealed class PerunHud
             }
         }
         DrawWedge(camera, picker, _teleportColors, false);
+    }
+
+    private void DrawOrderLine(Camera camera, Player unit, Vector3 target, bool forced)
+    {
+        _dot ??= Dot(32);
+        Color previous = GUI.color;
+        GUI.color = forced ? Theme.Accent : Theme.Order;
+        DottedLine(camera, unit.Position, target);
+
+        BotOwner bot = unit.AIData?.BotOwner;
+        if (OrderService.TryGet(bot, out MoveOrder order) && order.Route != null && order.Route.Length > 1)
+        {
+            Vector3[] route = order.Route;
+            for (int i = 1; i < route.Length; i++)
+            {
+                DottedLine(camera, route[i - 1], route[i]);
+            }
+            if (order.Loop && route.Length > 2)
+            {
+                DottedLine(camera, route[route.Length - 1], route[0]);
+            }
+            for (int i = 0; i < route.Length; i++)
+            {
+                if (CursorPicker.ToScreen(camera, route[i], out Vector2 point))
+                {
+                    GUI.DrawTexture(new Rect(point.x - RoutePointSize / 2f, point.y - RoutePointSize / 2f, RoutePointSize, RoutePointSize), _dot);
+                }
+            }
+        }
+        GUI.color = previous;
+    }
+
+    private void DottedLine(Camera camera, Vector3 from, Vector3 to)
+    {
+        float length = Vector3.Distance(from, to);
+        int dots = Mathf.Min(OrderMaxDots, Mathf.FloorToInt(length / OrderDotSpacing));
+        for (int i = 1; i < dots; i++)
+        {
+            if (CursorPicker.ToScreen(camera, Vector3.Lerp(from, to, (float)i / dots), out Vector2 screen))
+            {
+                GUI.DrawTexture(new Rect(screen.x - OrderDotSize / 2f, screen.y - OrderDotSize / 2f, OrderDotSize, OrderDotSize), _dot);
+            }
+        }
     }
 
     // The game lays the strike grid as an axis-aligned square around the point (zone Rotate is set to 0).

@@ -42,6 +42,7 @@ internal static class Constants
         internal const string ConfigKeyLabelDistance = "Label distance (m)";
         internal const string ConfigKeySelectionColour = "Selection colour";
         internal const string ConfigKeyCommandIcons = "Command icons";
+        internal const string ConfigKeyOrderLines = "Order lines";
         internal const string ConfigKeyShowEntityList = "Show entity list";
         internal const string ConfigKeyShowCommandBar = "Show command bar";
         internal const string ConfigKeyShowDock = "Show dock";
@@ -79,6 +80,7 @@ internal static class Constants
         internal const string ConfigDescriptionRefuseHostileGroupMembers = "In the group editor, don't offer bot types that are hostile to the group's leader. Off: they can be added, with a warning; inside one group they fight as allies.";
         internal const string ConfigDescriptionUnitLabels = "Names and roles above characters in RTS mode.";
         internal const string ConfigDescriptionLabelDistance = "Labels are drawn for characters closer than this to the camera.";
+        internal const string ConfigDescriptionOrderLines = "Dotted lines from the selected units to where their orders take them, and patrol routes.";
         internal const string ConfigDescriptionCommandIcons = "Small symbols on the command bar tiles. Turn off if they show as boxes.";
         internal const string ConfigDescriptionPanelState = "Set in game with the top-bar toggles, keys 1-4 and the panel chevrons.";
         internal const string ConfigDescriptionSelectionColour = "Brackets around selected units and the selection box.";
