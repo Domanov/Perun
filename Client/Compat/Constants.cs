@@ -86,6 +86,15 @@ internal static class Constants
         internal const string MethodUpdateTreeSnow = "UpdateTreeSnow";
 
         internal const string HarmonyWinter = ".winter";
+
+        internal const string TypeVoxelSnowArea = "WinterOutbreak.VoxelSnowArea";
+        internal const string MethodHideDecalsUnderSnow = "HideDecalsUnderSnow";
+        internal const string MethodIsUnderSnow = "IsUnderSnow";
+        internal const string MethodIsOverlayUnderSnow = "IsOverlayUnderSnow";
+        internal const string FieldFloorDecals = "_floorDecals";
+        internal const string FieldHiddenDecals = "_hiddenDecals";
+        internal const string FieldFloorOverlays = "_floorOverlays";
+        internal const string FieldHiddenOverlays = "_hiddenOverlays";
     }
 
     internal static class FovFixCompat
