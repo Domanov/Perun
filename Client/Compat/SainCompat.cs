@@ -17,6 +17,7 @@ internal static class SainCompat
             return;
         }
 
+        ResolveSenseEnemy();
         try
         {
             Type component = AccessTools.TypeByName(TypeBotComponent);
@@ -36,6 +37,31 @@ internal static class SainCompat
         catch (Exception ex)
         {
             Plugin.Log.LogWarning($"SAIN: could not hook the bot update: {ex.Message}");
+        }
+    }
+
+    private static Func<EFT.BotOwner, float> _timeSinceSenseEnemy;
+
+    // SAIN tracks enemies in its own component and leaves the game's BotMemory.GoalEnemy empty, so combat has to be read
+    // from SAIN for its bots.
+    public static float TimeSinceSenseEnemy(EFT.BotOwner bot) => _timeSinceSenseEnemy != null ? _timeSinceSenseEnemy(bot) : float.MaxValue;
+
+    private static void ResolveSenseEnemy()
+    {
+        try
+        {
+            Type external = AccessTools.TypeByName(TypeExternal);
+            MethodInfo method = external != null ? AccessTools.Method(external, MethodTimeSinceSenseEnemy, new[] { typeof(EFT.BotOwner) }) : null;
+            if (method == null)
+            {
+                Plugin.Log.LogWarning("SAIN: its enemy timer wasn't found; orders may not notice SAIN bots fighting");
+                return;
+            }
+            _timeSinceSenseEnemy = (Func<EFT.BotOwner, float>)Delegate.CreateDelegate(typeof(Func<EFT.BotOwner, float>), method);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"SAIN: could not read its enemy timer: {ex.Message}");
         }
     }
 
