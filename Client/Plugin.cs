@@ -27,6 +27,7 @@ public class Plugin : BaseUnityPlugin
     internal static ManualLogSource Log;
 
     internal static ConfigEntry<KeyboardShortcut> ToggleKey;
+    internal static ConfigEntry<KeyboardShortcut> ProbeKey;
     internal static ConfigEntry<bool> DropAtCursor;
 
     internal static ConfigEntry<float> PanSpeed;
@@ -139,6 +140,7 @@ public class Plugin : BaseUnityPlugin
             Units.GroupLeadership.Tick();
             _mode.Tick();
             View.RtsVision.Tick();
+            Compat.RenderProbe.Tick(_mode);
         }
         catch (System.Exception ex)
         {
@@ -269,6 +271,8 @@ public class Plugin : BaseUnityPlugin
 
         Verbose = Config.Bind(ConfigSectionDebug, ConfigKeyVerboseLogging, false,
             new ConfigDescription(ConfigDescriptionVerboseLogging, null, new ConfigurationManagerAttributes { Order = 100 }));
+        ProbeKey = Config.Bind(ConfigSectionDebug, ConfigKeyProbeKey, new KeyboardShortcut(KeyCode.F9, KeyCode.LeftControl),
+            new ConfigDescription(ConfigDescriptionProbeKey, null, new ConfigurationManagerAttributes { Order = 90 }));
     }
 }
 

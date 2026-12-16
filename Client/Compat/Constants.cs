@@ -56,6 +56,26 @@ internal static class Constants
         internal const string PropertyIsHeadless = "IsHeadless";
     }
 
+    internal static class RenderProbe
+    {
+        internal const string GuidWinter = "com.harmonyzt.winteroutbreak";
+        internal const string FieldVoxelSnow = "_voxelSnow";
+        internal const string FieldHiddenOverlays = "_hiddenOverlays";
+
+        internal const string LabelDrawn = "drawn";
+        internal const string LabelNone = "none";
+        internal const string LabelWinterAbsent = "Winter Outbreak not loaded";
+        internal const string LabelWinterNoSnow = "Winter Outbreak has no ground snow";
+        internal const string LabelWinterHidden = "Winter Outbreak hides {0} floor overlay(s)";
+
+        internal const string ReasonInactive = "inactive under ";
+        internal const string ReasonWinter = "hidden by Winter Outbreak";
+        internal const string ReasonRendererOff = "renderer off";
+        internal const string ReasonForcedOff = "forceRenderingOff";
+        internal const string ReasonLodOff = "LODGroup off: ";
+        internal const string ReasonLayer = "layer not drawn by the camera";
+    }
+
     internal static class WinterCompat
     {
         internal const string TypeWinterPlugin = "WinterOutbreak.WinterOutbreakPlugin";
