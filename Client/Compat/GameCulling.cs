@@ -11,6 +11,8 @@ internal sealed class GameCulling
     private readonly List<DisablerCullingObjectBase> _enabledObjects = new();
     private int _shownGroups;
     private readonly List<PerfectCullingCrossSceneGroup> _disabledSceneGroups = new();
+    private readonly List<PerfectCullingCrossSceneSampler> _disabledSamplers = new();
+    private readonly List<AutocullLODGroupCell> _shownCells = new();
     private bool? _occlusion;
     private bool _applied;
     private bool _reportedReenable;
@@ -61,10 +63,41 @@ internal sealed class GameCulling
             }
         }
 
+        ShowStaticCells();
         SmoothieControl.ResyncLodCulling();
         if (Plugin.Verbose.Value)
         {
-            Plugin.Log.LogInfo($"Culling: {_enabledObjects.Count} zone objects, {_shownGroups} bake groups shown");
+            Plugin.Log.LogInfo($"Culling: {_enabledObjects.Count} zone objects, {_shownGroups} bake groups, {_shownCells.Count} LOD cells shown");
+        }
+    }
+
+    // The sampler switches static LOD cells on and off by the culling camera's grid cell, apart from the bake groups
+    // above (Interchange's garage floors are such cells). Stopped, it keeps its record of what it hid, so the cells
+    // shown here are hidden again on restore to match that record.
+    private void ShowStaticCells()
+    {
+        foreach (PerfectCullingCrossSceneSampler sampler in Object.FindObjectsOfType<PerfectCullingCrossSceneSampler>())
+        {
+            if (sampler.enabled)
+            {
+                sampler.enabled = false;
+                _disabledSamplers.Add(sampler);
+            }
+        }
+
+        CullingGridContentSwitcher switcher = CullingGridContentSwitcher.Instance;
+        AutocullLODGroupCell[] cells = switcher?.GetAutocullLODGroupCells();
+        if (cells == null)
+        {
+            return;
+        }
+        foreach (AutocullLODGroupCell cell in cells)
+        {
+            if (cell != null && !cell.IsAutocullVisible)
+            {
+                cell.IsAutocullVisible = true;
+                _shownCells.Add(cell);
+            }
         }
     }
 
@@ -91,6 +124,15 @@ internal sealed class GameCulling
             if (sceneGroup != null && sceneGroup.enabled)
             {
                 sceneGroup.enabled = false;
+                reenabled = true;
+            }
+        }
+        for (int i = 0; i < _disabledSamplers.Count; i++)
+        {
+            PerfectCullingCrossSceneSampler sampler = _disabledSamplers[i];
+            if (sampler != null && sampler.enabled)
+            {
+                sampler.enabled = false;
                 reenabled = true;
             }
         }
@@ -142,6 +184,23 @@ internal sealed class GameCulling
             }
         }
 
+        // After the level unloads the cells' LOD groups are destroyed; the sampler goes with them.
+        bool levelLoaded = _disabledSamplers.Count > 0 && _disabledSamplers[0] != null;
+        if (levelLoaded)
+        {
+            foreach (AutocullLODGroupCell cell in _shownCells)
+            {
+                cell.IsAutocullVisible = false;
+            }
+        }
+        foreach (PerfectCullingCrossSceneSampler sampler in _disabledSamplers)
+        {
+            if (sampler != null)
+            {
+                sampler.enabled = true;
+            }
+        }
+
         if (CameraManager.Exist)
         {
             CameraManager.Instance.SetOcclusionCullingEnabled(_occlusion);
@@ -150,6 +209,8 @@ internal sealed class GameCulling
         _enabledObjects.Clear();
         _allZones.Clear();
         _disabledSceneGroups.Clear();
+        _disabledSamplers.Clear();
+        _shownCells.Clear();
         SmoothieControl.ResyncLodCulling();
     }
 }
