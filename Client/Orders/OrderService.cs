@@ -34,6 +34,7 @@ internal sealed class MoveOrder
     public Vector3 Center;
     public float Radius;
     public bool Returning;
+    public bool Fighting;
     public readonly HashSet<BotOwner> Escorted = new();
 }
 

@@ -61,7 +61,16 @@ public class PerunOrderLayer : CustomLayer
         {
             order.Returning = false;
         }
-        return order.Returning || !InCombat(bot);
+        bool fighting = InCombat(bot);
+        if (fighting != order.Fighting)
+        {
+            order.Fighting = fighting;
+            if (Plugin.Verbose.Value)
+            {
+                Plugin.Log.LogInfo($"Defend: {bot.Profile?.Nickname} {(fighting ? "fights" : "is back on guard")}");
+            }
+        }
+        return order.Returning || !fighting;
     }
 
     private const float CombatMemorySeconds = 4f;
