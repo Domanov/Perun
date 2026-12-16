@@ -13,6 +13,8 @@ namespace Perun.Client.Mode;
 
 internal static class ControlHands
 {
+    private static readonly Dictionary<string, Task> Loads = new();
+
     public static bool Ensure(Player bot, Player main)
     {
         PlayerBody body = bot.PlayerBody;
@@ -90,6 +92,30 @@ internal static class ControlHands
             return null;
         }
 
-        return Singleton<ObjectsFactory>.Instance.LoadBundlesAndCreatePools(ObjectsFactory.PoolsCategory.Raid, ObjectsFactory.AssemblyType.Local, new[] { bundle }, JobYieldPriority.Immediate, null, ObjectsFactory.DefaultCancellationToken);
+        if (Loads.TryGetValue(bundle.path, out Task running) && !running.IsCompleted)
+        {
+            return running;
+        }
+        Task load = Singleton<ObjectsFactory>.Instance.LoadBundlesAndCreatePools(ObjectsFactory.PoolsCategory.Raid, ObjectsFactory.AssemblyType.Local, new[] { bundle }, JobYieldPriority.Immediate, null, ObjectsFactory.DefaultCancellationToken);
+        Loads[bundle.path] = load;
+        return load;
+    }
+
+    // Each body type's first-person arms load from their own bundle the first time one of them is controlled, which
+    // takes seconds for scavs; starting the load when a lone bot is selected hides most of that wait.
+    public static void Prefetch(Player bot)
+    {
+        try
+        {
+            Task load = Prepare(bot);
+            if (load != null && Plugin.Verbose.Value)
+            {
+                Plugin.Log.LogInfo($"Control: preloading {bot.Profile?.Nickname}'s arms");
+            }
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"Control: couldn't preload the bot's arms: {ex.Message}");
+        }
     }
 }

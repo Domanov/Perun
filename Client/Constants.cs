@@ -41,9 +41,17 @@ internal static class Constants
         internal const string ConfigKeyUnitLabels = "Unit labels";
         internal const string ConfigKeyLabelDistance = "Label distance (m)";
         internal const string ConfigKeySelectionColour = "Selection colour";
+        internal const string ConfigKeyCommandIcons = "Command icons";
+        internal const string ConfigKeyOrderLines = "Order lines";
+        internal const string ConfigKeyShowEntityList = "Show entity list";
+        internal const string ConfigKeyShowCommandBar = "Show command bar";
+        internal const string ConfigKeyShowDock = "Show dock";
+        internal const string ConfigKeyShowStatusBar = "Show status bar";
+        internal const string ConfigKeyEntityListCollapsed = "Entity list collapsed";
         internal const string ConfigKeyGameMasterPassword = "Game master password";
         internal const string ConfigKeyAllowTakeControlInFika = "Allow take control in Fika (experimental)";
         internal const string ConfigKeyVerboseLogging = "Verbose logging";
+        internal const string ConfigKeyProbeKey = "Render probe key";
         internal const string ConfigKeyColourPlayer = "Colour: players";
         internal const string ConfigKeyColourUsec = "Colour: USEC PMCs";
         internal const string ConfigKeyColourBear = "Colour: BEAR PMCs";
@@ -73,9 +81,13 @@ internal static class Constants
         internal const string ConfigDescriptionRefuseHostileGroupMembers = "In the group editor, don't offer bot types that are hostile to the group's leader. Off: they can be added, with a warning; inside one group they fight as allies.";
         internal const string ConfigDescriptionUnitLabels = "Names and roles above characters in RTS mode.";
         internal const string ConfigDescriptionLabelDistance = "Labels are drawn for characters closer than this to the camera.";
+        internal const string ConfigDescriptionOrderLines = "Dotted lines from the selected units to where their orders take them, and patrol routes.";
+        internal const string ConfigDescriptionCommandIcons = "Small symbols on the command bar tiles. Turn off if they show as boxes.";
+        internal const string ConfigDescriptionPanelState = "Set in game with the top-bar toggles, keys 1-4 and the panel chevrons.";
         internal const string ConfigDescriptionSelectionColour = "Brackets around selected units and the selection box.";
         internal const string ConfigDescriptionGameMasterPassword = "Only for raids with a Fika headless host. On the headless host: players who enter this password can become the game master (one at a time). On your own PC: the password to send to the headless host when you press the RTS key. Leave empty to turn it off.";
         internal const string ConfigDescriptionAllowTakeControlInFika = "Lets the Fika host take control of a bot (G) like in single player. Not for a headless host's game master. Experimental: report anything odd other players see.";
+        internal const string ConfigDescriptionProbeKey = "With Verbose logging on: logs every renderer and decal within 2 m of the point under the cursor (RTS mode) or at the screen centre (controlling a bot) and what keeps it from drawing (game culling, Winter Outbreak, LOD, camera layer). For missing floors or streets.";
         internal const string ConfigDescriptionVerboseLogging = "Log every step of entering and leaving RTS mode, plus the game, plugin list and Perun settings once, and each raid's map and Fika role. Arsenal changes log every step with the unit's hands and animator state, and keep watching the unit's hands for 20 s afterwards.";
         internal const string ConfigDescriptionLabelColour = "Label colour in the RTS view.";
 

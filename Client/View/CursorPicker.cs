@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
+using Perun.Client.Orders;
 using Perun.Client.UI;
 using UnityEngine;
 using UnityEngine.AI;
@@ -13,6 +14,7 @@ internal sealed class CursorPicker
 {
     private const float PickRadius = 28f;
     private const float DragThreshold = 6f;
+    private const float CircleDragThreshold = 12f;
 
     private readonly List<Player> _selection = new();
     private readonly HashSet<Player> _selected = new();
@@ -23,6 +25,10 @@ internal sealed class CursorPicker
     private bool _leftDown;
     private Vector2 _dragStart;
     private bool _pressOnNavMesh;
+    private bool _rightDown;
+    private Vector2 _rightStart;
+    private bool _rightShift;
+    private bool _rightCtrl;
 
     public bool HasGround { get; private set; }
     public Vector3 Ground { get; private set; }
@@ -52,6 +58,14 @@ internal sealed class CursorPicker
     public Func<bool> CancelHandler { get; set; }
     public Action<Vector3, bool, bool> OrderHandler { get; set; }
 
+    // Right-click and drag sizes a defend circle; a plain right-click still moves (on release).
+    public Func<bool> CanCircle { get; set; }
+    public Func<bool> DefendArmed { get; set; }
+    public Action<Vector3, float> DefendHandler { get; set; }
+    public bool Circling { get; private set; }
+    public Vector3 CircleCenter { get; private set; }
+    public float CircleRadius { get; private set; }
+
     public bool IsSelected(Player player) => player != null && _selected.Contains(player);
 
     public void Reset()
@@ -65,6 +79,8 @@ internal sealed class CursorPicker
         Dragging = false;
         Turning = false;
         LinkFrom = null;
+        _rightDown = false;
+        Circling = false;
     }
 
     public void Tick(Camera camera)
@@ -176,15 +192,65 @@ internal sealed class CursorPicker
 
         if (Input.GetMouseButtonDown(1) && !overUi)
         {
-            if (CancelHandler != null && CancelHandler())
+            bool defendArmed = DefendArmed?.Invoke() == true;
+            if (!defendArmed && CancelHandler != null && CancelHandler())
             {
                 return;
             }
 
             if (_selection.Count > 0)
             {
-                OrderHandler?.Invoke(HasNavPoint ? NavPoint : Vector3.positiveInfinity, shift, ctrl);
+                if (HasNavPoint && CanCircle?.Invoke() == true)
+                {
+                    _rightDown = true;
+                    _rightStart = cursor;
+                    _rightShift = shift;
+                    _rightCtrl = ctrl;
+                    CircleCenter = NavPoint;
+                    CircleRadius = OrderService.DefendDefaultRadius;
+                    Circling = defendArmed;
+                }
+                else if (!defendArmed)
+                {
+                    OrderHandler?.Invoke(HasNavPoint ? NavPoint : Vector3.positiveInfinity, shift, ctrl);
+                }
             }
+        }
+
+        if (_rightDown)
+        {
+            TrackCircle(cursor);
+        }
+    }
+
+    private void TrackCircle(Vector2 cursor)
+    {
+        bool dragged = (cursor - _rightStart).sqrMagnitude > CircleDragThreshold * CircleDragThreshold;
+        if (dragged && !Circling)
+        {
+            Circling = true;
+            CircleRadius = OrderService.DefendMinRadius;
+        }
+        if (dragged && HasGround)
+        {
+            Vector3 offset = Ground - CircleCenter;
+            float radius = new Vector2(offset.x, offset.z).magnitude;
+            CircleRadius = Mathf.Clamp(radius, OrderService.DefendMinRadius, OrderService.DefendMaxRadius);
+        }
+
+        if (!Input.GetMouseButtonUp(1))
+        {
+            return;
+        }
+        _rightDown = false;
+        if (Circling)
+        {
+            Circling = false;
+            DefendHandler?.Invoke(CircleCenter, CircleRadius);
+        }
+        else
+        {
+            OrderHandler?.Invoke(CircleCenter, _rightShift, _rightCtrl);
         }
     }
 

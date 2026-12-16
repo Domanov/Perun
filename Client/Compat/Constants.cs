@@ -56,6 +56,48 @@ internal static class Constants
         internal const string PropertyIsHeadless = "IsHeadless";
     }
 
+    internal static class RenderProbe
+    {
+        internal const string GuidWinter = "com.harmonyzt.winteroutbreak";
+        internal const string FieldVoxelSnow = "_voxelSnow";
+        internal const string FieldHiddenOverlays = "_hiddenOverlays";
+        internal const string FieldHiddenDecals = "_hiddenDecals";
+
+        internal const string LabelDrawn = "drawn";
+        internal const string LabelNone = "none";
+        internal const string LabelWinterAbsent = "Winter Outbreak not loaded";
+        internal const string LabelWinterNoSnow = "Winter Outbreak has no ground snow";
+        internal const string LabelWinterHidden = "Winter Outbreak hides {0} floor overlay(s) and {1} decal(s)";
+
+        internal const string ReasonInactive = "inactive under ";
+        internal const string ReasonWinter = "hidden by Winter Outbreak";
+        internal const string ReasonRendererOff = "renderer off";
+        internal const string ReasonForcedOff = "forceRenderingOff";
+        internal const string ReasonLodOff = "LODGroup off: ";
+        internal const string ReasonLayer = "layer not drawn by the camera";
+    }
+
+    internal static class WinterCompat
+    {
+        internal const string TypeWinterPlugin = "WinterOutbreak.WinterOutbreakPlugin";
+
+        internal const string MethodUpdateSnowDepth = "UpdateSnowDepth";
+        internal const string MethodUpdateFarSnow = "UpdateFarSnow";
+        internal const string MethodUpdateTreeSnow = "UpdateTreeSnow";
+
+        internal const string HarmonyWinter = ".winter";
+
+        internal const string TypeVoxelSnowArea = "WinterOutbreak.VoxelSnowArea";
+        internal const string ShaderDecalPrefix = "Decal/";
+        internal const string MethodHideDecalsUnderSnow = "HideDecalsUnderSnow";
+        internal const string MethodIsUnderSnow = "IsUnderSnow";
+        internal const string MethodIsOverlayUnderSnow = "IsOverlayUnderSnow";
+        internal const string FieldFloorDecals = "_floorDecals";
+        internal const string FieldHiddenDecals = "_hiddenDecals";
+        internal const string FieldFloorOverlays = "_floorOverlays";
+        internal const string FieldHiddenOverlays = "_hiddenOverlays";
+    }
+
     internal static class FovFixCompat
     {
         internal const string MethodSetCompensationScale = "SetCompensationScale";

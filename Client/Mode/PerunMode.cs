@@ -68,11 +68,15 @@ internal sealed class PerunMode
     private float _friendlyCheckAt;
     private Task _handsLoad;
     private Player _handsFor;
+    private Player _handsPrefetched;
     private float _claimUntil;
     private bool _teleportArmed;
     private bool _returnArmed;
     private bool _patrolArmed;
     private bool _followArmed;
+    private bool _moveArmed;
+    private bool _grenadeArmed;
+    private bool _defendArmed;
     private Player _settling;
     private readonly CameraFlight _flight = new();
     private bool _flyingBack;
@@ -101,7 +105,11 @@ internal sealed class PerunMode
             (KeyCode.H, false, _ => ToggleHud()),
             (KeyCode.F1, false, _ => ToggleHelp()),
             (KeyCode.L, false, _ => ToggleLock()),
-            (KeyCode.Home, false, _ => BackToBody())
+            (KeyCode.Home, false, _ => BackToBody()),
+            (KeyCode.Alpha1, false, _ => Hud?.TogglePanel(HudPanel.List)),
+            (KeyCode.Alpha2, false, _ => Hud?.TogglePanel(HudPanel.Command)),
+            (KeyCode.Alpha3, false, _ => Hud?.TogglePanel(HudPanel.Dock)),
+            (KeyCode.Alpha4, false, _ => Hud?.TogglePanel(HudPanel.Status))
         };
 
         Picker.PlaceHandler = PlaceUnits;
@@ -110,6 +118,9 @@ internal sealed class PerunMode
         Picker.IsPlacing = IsPlacing;
         Picker.ScreenClickHandler = ClickOnScreen;
         Picker.OrderHandler = IssueOrder;
+        Picker.CanCircle = () => Commands.CanUseOrders && !SelectionWatchOnly;
+        Picker.DefendArmed = () => _defendArmed;
+        Picker.DefendHandler = DefendAt;
         Picker.IsLinking = () => Hud?.Spawn.Linking == true;
         Picker.LinkHandler = LinkUnits;
         Picker.UnlinkHandler = UnlinkUnit;
@@ -164,7 +175,7 @@ internal sealed class PerunMode
         }
     }
 
-    private bool IsPlacing() => _teleportArmed || _returnArmed || _patrolArmed || _followArmed || (Hud != null && (Hud.Spawn.Armed || Hud.Events.Armed));
+    private bool IsPlacing() => _teleportArmed || _returnArmed || _patrolArmed || _followArmed || _moveArmed || _grenadeArmed || (Hud != null && (Hud.Spawn.Armed || Hud.Events.Armed));
 
     public float GroupSpacing { get; private set; } = SpawnService.DefaultGroupSpacing;
 
@@ -224,6 +235,9 @@ internal sealed class PerunMode
         _returnArmed = false;
         _patrolArmed = false;
         _followArmed = false;
+        _moveArmed = false;
+        _grenadeArmed = false;
+        _defendArmed = false;
         Hud?.Events.Disarm();
         _teleportArmed = true;
         Notify(LabelPickTeleport);
@@ -234,6 +248,100 @@ internal sealed class PerunMode
     public bool FollowArmed => _followArmed;
 
     public OrderStance LastStance { get; private set; } = OrderStance.Stand;
+
+    public bool MoveArmed => _moveArmed;
+
+    // The map click that follows does what a right-click does (Shift runs, Ctrl forces), for players without the habit.
+    public void ArmMove()
+    {
+        if (Picker.Selection.Count == 0)
+        {
+            Notify(LabelSelectUnitsFirst);
+            return;
+        }
+        if (OnlyWatchable())
+        {
+            return;
+        }
+        _returnArmed = false;
+        _teleportArmed = false;
+        _patrolArmed = false;
+        _followArmed = false;
+        _grenadeArmed = false;
+        _defendArmed = false;
+        Hud?.Spawn.Disarm();
+        Hud?.Events.Disarm();
+        _moveArmed = true;
+        Notify(LabelPickMove);
+    }
+
+    // Stance of the first selected bot (what the stance switch shows), or the last stance ordered.
+    public OrderStance SelectionStance()
+    {
+        for (int i = 0; i < Picker.Selection.Count; i++)
+        {
+            BotOwner bot = Picker.Selection[i].AIData?.BotOwner;
+            if (bot != null)
+            {
+                return OrderService.StanceOf(bot);
+            }
+        }
+        return LastStance;
+    }
+
+    public bool GrenadeArmed => _grenadeArmed;
+
+    public bool DefendArmed => _defendArmed;
+
+    // The Defend tile arms a right-click: a plain one defends the default circle, a drag sizes it.
+    public void ArmDefend()
+    {
+        if (ArmOrder())
+        {
+            Hud?.Events.Disarm();
+            _defendArmed = true;
+            Notify(LabelPickDefend);
+        }
+    }
+
+    public void DisarmDefend() => _defendArmed = false;
+
+    private void DefendAt(Vector3 center, float radius)
+    {
+        _defendArmed = false;
+        if (OnlyWatchable())
+        {
+            return;
+        }
+        int defending = Commands.Defend(Picker.Selection, center, radius);
+        Notify(defending == 0 ? LabelSelectBotsFirst : string.Format(LabelDefending, defending, Mathf.RoundToInt(Mathf.Clamp(radius, OrderService.DefendMinRadius, OrderService.DefendMaxRadius))));
+    }
+
+    public void ArmGrenade()
+    {
+        if (ArmOrder())
+        {
+            Hud?.Events.Disarm();
+            _grenadeArmed = true;
+            Notify(LabelPickGrenade);
+        }
+    }
+
+    public void HealOrderSelection()
+    {
+        if (!Commands.CanUseOrders)
+        {
+            Notify(LabelOrdersHostOnly);
+            return;
+        }
+        if (Picker.Selection.Count == 0 || OnlyWatchable())
+        {
+            return;
+        }
+
+        int healing = Commands.HealOrder(Picker.Selection);
+        Notify(healing == 0 ? LabelNoMeds : string.Format(LabelHealing, healing));
+    }
 
     public void ArmPatrol()
     {
@@ -273,11 +381,14 @@ internal sealed class PerunMode
         _teleportArmed = false;
         _patrolArmed = false;
         _followArmed = false;
+        _moveArmed = false;
+        _grenadeArmed = false;
+        _defendArmed = false;
         Hud?.Spawn.Disarm();
         return true;
     }
 
-    public void CycleStance()
+    public void SetStance(OrderStance stance)
     {
         if (!Commands.CanUseOrders)
         {
@@ -293,16 +404,9 @@ internal sealed class PerunMode
         {
             return;
         }
-        BotOwner first = null;
-        for (int i = 0; i < Picker.Selection.Count && first == null; i++)
-        {
-            first = Picker.Selection[i].AIData?.BotOwner;
-        }
-        OrderStance current = first != null ? OrderService.StanceOf(first) : LastStance;
-        OrderStance next = (OrderStance)(((int)current + 1) % StanceCount);
-        Commands.SetStance(Picker.Selection, next);
-        LastStance = next;
-        Notify(string.Format(LabelStanceSet, next));
+        Commands.SetStance(Picker.Selection, stance);
+        LastStance = stance;
+        Notify(string.Format(LabelStanceSet, stance));
     }
 
     private void TeleportSelection(Vector3 point, float? yaw = null)
@@ -446,6 +550,7 @@ internal sealed class PerunMode
         KeepCursor();
         Camera.Tick();
         Picker.Tick(_camera);
+        PrefetchHands();
 
         if (PerunHud.InputBlocked)
         {
@@ -470,6 +575,20 @@ internal sealed class PerunMode
     private static bool FikaAllowsControl => !FikaInfo.Present || (Plugin.FikaControl.Value && FikaInfo.IsServer && !FikaInfo.IsHeadless);
 
     public void RequestControl() => _controlRequested = Active && !_takeover.Active && _handsLoad == null && _settling == null && !_flight.Active;
+
+    private void PrefetchHands()
+    {
+        Player selected = Picker.Selection.Count == 1 ? Picker.Selected : null;
+        if (selected == _handsPrefetched)
+        {
+            return;
+        }
+        _handsPrefetched = selected;
+        if (selected != null && CanControlSelection)
+        {
+            ControlHands.Prefetch(selected);
+        }
+    }
 
     public bool CanControlSelection =>
         !Commands.IsRemote && FikaAllowsControl && Picker.Selection.Count == 1 && Picker.Selected?.AIData?.BotOwner != null && !Bots.IsProtected(Picker.Selected);
@@ -953,6 +1072,24 @@ internal sealed class PerunMode
             return true;
         }
 
+        if (_moveArmed)
+        {
+            _moveArmed = false;
+            _grenadeArmed = false;
+            _defendArmed = false;
+            IssueOrder(point, ShiftHeld(), Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
+            return true;
+        }
+
+        if (_grenadeArmed)
+        {
+            _grenadeArmed = false;
+            _defendArmed = false;
+            GrenadeResult thrown = Commands.Grenade(Picker.Selection, point);
+            Notify(thrown == GrenadeResult.Thrown ? LabelGrenadeThrown : thrown == GrenadeResult.NoGrenade ? LabelNoGrenades : LabelGrenadeOutOfReach);
+            return true;
+        }
+
         if (_patrolArmed)
         {
             _patrolArmed = false;
@@ -1031,10 +1168,13 @@ internal sealed class PerunMode
 
     private bool CancelPlacing()
     {
-        if (_patrolArmed || _followArmed)
+        if (_patrolArmed || _followArmed || _moveArmed || _grenadeArmed || _defendArmed)
         {
             _patrolArmed = false;
             _followArmed = false;
+            _moveArmed = false;
+            _grenadeArmed = false;
+            _defendArmed = false;
             Notify(LabelOrderCancelled);
             return true;
         }
@@ -1296,9 +1436,13 @@ internal sealed class PerunMode
         _teleportArmed = false;
         _patrolArmed = false;
         _followArmed = false;
+        _moveArmed = false;
+        _grenadeArmed = false;
+        _defendArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
+        _handsPrefetched = null;
         _flight.Stop();
         _flyingBack = false;
         if (_finishWhenArrived != null)
@@ -1398,9 +1542,13 @@ internal sealed class PerunMode
         _teleportArmed = false;
         _patrolArmed = false;
         _followArmed = false;
+        _moveArmed = false;
+        _grenadeArmed = false;
+        _defendArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
+        _handsPrefetched = null;
         _flight.Stop();
         _flyingBack = false;
         if (_finishWhenArrived != null)
@@ -1419,6 +1567,7 @@ internal sealed class PerunMode
         ReleaseRemote();
         UnitRegistry.Clear();
         OrderService.Clear();
+        ItemOrders.Clear();
         WorldPause.ResetSilently();
         Hud?.Spawn.Disarm();
         Plugin.Log.LogWarning($"RTS mode stopped: {reason}");

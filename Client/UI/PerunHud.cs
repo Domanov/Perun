@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using BepInEx.Configuration;
 using Comfort.Common;
 using EFT;
 using EFT.HealthSystem;
@@ -32,20 +33,35 @@ internal sealed class PerunHud
     private const float Gap = 10f;
     private const float TopHeight = 34f;
     private const float StatusHeight = 26f;
-    private const float LeftWidth = 290f;
+    private const float LeftWidth = 260f;
     private const float RightWidth = 340f;
-    private const float CardHeight = 206f;
+    private const float ListRailWidth = 44f;
+    private const float ListRailHeight = 64f;
+    private const float DockRailWidth = 64f;
+    private const float DockRailButtonHeight = 40f;
+    private const int DockRailButtons = 4;
 
-    private static readonly GUILayoutOption[] TitleOptions = { GUILayout.Width(80f), GUILayout.ExpandHeight(true) };
-    private static readonly GUILayoutOption[] VisionOptions = { GUILayout.Width(170f), GUILayout.ExpandHeight(true) };
-    private static readonly GUILayoutOption[] PauseOptions = { GUILayout.Width(150f), GUILayout.ExpandHeight(true) };
-    private static readonly GUILayoutOption[] HideOptions = { GUILayout.Width(90f), GUILayout.ExpandHeight(true) };
-    private static readonly GUILayoutOption[] HelpOptions = { GUILayout.Width(100f), GUILayout.ExpandHeight(true) };
-    private static readonly GUILayoutOption[] ReturnOptions = { GUILayout.Width(130f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] TitleOptions = { GUILayout.Width(70f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] ListToggleOptions = { GUILayout.Width(58f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] CommandToggleOptions = { GUILayout.Width(82f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] DockToggleOptions = { GUILayout.Width(58f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] StatusToggleOptions = { GUILayout.Width(68f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] VisionOptions = { GUILayout.Width(160f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] PauseOptions = { GUILayout.Width(120f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] HideOptions = { GUILayout.Width(78f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] HelpOptions = { GUILayout.Width(88f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] ReturnOptions = { GUILayout.Width(116f), GUILayout.ExpandHeight(true) };
+    private static readonly GUILayoutOption[] RailOptions = { GUILayout.Height(DockRailButtonHeight) };
     private const int MaxJobsShown = 3;
     private const float JobHeight = 44f;
     private const int StrikeAreaDotsPerEdge = 12;
     private static readonly Color StrikeAreaColor = new(1f, 0.35f, 0.2f, 0.9f);
+    private const float OrderDotSpacing = 1.5f;
+    private const int OrderMaxDots = 60;
+    private const float OrderDotSize = 4f;
+    private const float RoutePointSize = 9f;
+    private const int CircleMinDots = 24;
+    private const int CircleMaxDots = 96;
     private const float EditorWidth = 640f;
     private const float EditorMinWidth = 480f;
     private static readonly string[] Spinner = { SpinnerFrameOne, SpinnerFrameTwo, SpinnerFrameThree, SpinnerFrameFour };
@@ -80,6 +96,7 @@ internal sealed class PerunHud
     private readonly EntityPanel _entities = new();
     private readonly ArsenalPanel _arsenal = new();
     private readonly EventsPanel _events = new();
+    private readonly CommandBar _command = new();
     private readonly List<Rect> _uiRects = new();
 
     private static readonly HashSet<string> TextControls = new()
@@ -93,9 +110,8 @@ internal sealed class PerunHud
     private string _statusLeft = "";
     private string _statusRight = "";
     private string _topInfo = "";
-    private string _cardTitle = "";
-    private string _cardInfo = "";
-    private int _cardHealth = 127;
+    private string _listRail = "";
+    private int _listRailCount = -1;
     private string _help;
     private GameWorld _labelWorld;
     private WildSpawnType _ghostRole;
@@ -118,7 +134,9 @@ internal sealed class PerunHud
     private int _pendingTab = -1;
     private bool _pendingClose;
     private bool _pendingHelp;
-    private bool _cardShown;
+    private bool _pendingListToggle;
+    private int _pendingPanels;
+    private bool _commandShown;
     private bool _editorShown;
     private float _loadingHeight;
     private readonly string[] _jobText = new string[MaxJobsShown];
@@ -127,12 +145,13 @@ internal sealed class PerunHud
 
     private GUIStyle _label;
     private GUIStyle _marker;
+    private readonly List<Vector3> _grenadeThrowers = new();
+    private readonly List<Vector3> _grenadeTargets = new();
     private GUIStyle _label2;
     private GUIStyle _banner;
 
     private string _returnLabel;
     private string _hint;
-    private string _controlLabel;
     private string _controlKey;
     private Player _controlHintFor;
     private string _controlHintText = "";
@@ -152,7 +171,6 @@ internal sealed class PerunHud
         _help = string.Format(LabelHelp, Plugin.TiltKey.Value, toggle, Plugin.ControlKey.Value);
         _returnLabel = string.Format(ChipReturn, toggle);
         _hint = string.Format(LabelHelpHint, toggle);
-        _controlLabel = string.Format(ChipControl, Plugin.ControlKey.Value);
         _controlKey = toggle;
         _controlHintFor = null;
     }
@@ -185,19 +203,24 @@ internal sealed class PerunHud
 
     public bool HasMessage => !string.IsNullOrEmpty(_mode.Message) && Time.time < _mode.MessageUntil;
 
+    private bool DockOpen => Plugin.ShowDock.Value && _dockOpen;
+
+    public void TogglePanel(HudPanel panel) => _pendingPanels |= 1 << (int)panel;
+
     public void ToggleTab(AssetTab tab)
     {
-        if (_dockOpen && _tab == tab)
+        if (DockOpen && _tab == tab)
         {
             _dockOpen = false;
         }
         else
         {
+            Plugin.ShowDock.Value = true;
             _dockOpen = true;
             _tab = tab;
         }
-        _spawn.Visible = _dockOpen && _tab == AssetTab.Units;
-        _events.Visible = _dockOpen && _tab == AssetTab.Events;
+        _spawn.Visible = DockOpen && _tab == AssetTab.Units;
+        _events.Visible = DockOpen && _tab == AssetTab.Events;
     }
 
     public void Draw()
@@ -257,7 +280,7 @@ internal sealed class PerunHud
             current.Use();
         }
 
-        Layout(out Rect top, out Rect left, out Rect card, out Rect right, out Rect status, out Rect help, out Rect editor);
+        Layout(out Rect top, out Rect left, out Rect command, out Rect right, out Rect status, out Rect help, out Rect editor);
 
         if (Typing && current.type == EventType.MouseDown && !Over(current.mousePosition))
         {
@@ -270,17 +293,33 @@ internal sealed class PerunHud
         }
 
         DrawTopBar(top);
-        DrawLeft(left);
-        if (_cardShown)
+        if (Plugin.ShowEntityList.Value)
         {
-            DrawCard(card);
+            DrawLeft(left);
         }
-        DrawDock(right);
+        if (_commandShown)
+        {
+            _command.Draw(command, _mode);
+        }
+        if (Plugin.ShowDock.Value)
+        {
+            if (_dockOpen)
+            {
+                DrawDock(right);
+            }
+            else
+            {
+                DrawDockRail(right);
+            }
+        }
         if (_editorShown)
         {
             _spawn.Editor.Draw(editor);
         }
-        DrawStatus(status);
+        if (Plugin.ShowStatusBar.Value)
+        {
+            DrawStatus(status);
+        }
         if (HelpVisible)
         {
             DrawHelp(help);
@@ -298,6 +337,19 @@ internal sealed class PerunHud
 
     private void ApplyPending()
     {
+        if (_pendingPanels != 0)
+        {
+            FlipPanel(HudPanel.List, Plugin.ShowEntityList);
+            FlipPanel(HudPanel.Command, Plugin.ShowCommandBar);
+            FlipPanel(HudPanel.Dock, Plugin.ShowDock);
+            FlipPanel(HudPanel.Status, Plugin.ShowStatusBar);
+            _pendingPanels = 0;
+        }
+        if (_pendingListToggle)
+        {
+            _pendingListToggle = false;
+            Plugin.EntityListCollapsed.Value = !Plugin.EntityListCollapsed.Value;
+        }
         if (_pendingTab >= 0)
         {
             ToggleTab((AssetTab)_pendingTab);
@@ -315,37 +367,66 @@ internal sealed class PerunHud
             _spawn.Visible = false;
             _events.Visible = false;
         }
-        _cardShown = _mode.Picker.Selection.Count > 0;
-        _spawn.Visible = _dockOpen && _tab == AssetTab.Units;
-        _events.Visible = _dockOpen && _tab == AssetTab.Events;
+        _commandShown = Plugin.ShowCommandBar.Value && _mode.Picker.Selection.Count > 0;
+        _spawn.Visible = DockOpen && _tab == AssetTab.Units;
+        _events.Visible = DockOpen && _tab == AssetTab.Events;
         _spawn.BadgeTarget = _mode.Picker.Selected;
         _spawn.Editor.ApplyPending();
         // Decided once per frame: the dock switches its own sub-tab later in this Layout pass.
         _editorShown = _spawn.GroupsVisible && _spawn.Editor.IsOpen;
     }
 
-    private void Layout(out Rect top, out Rect left, out Rect card, out Rect right, out Rect status, out Rect help, out Rect editor)
+    private void FlipPanel(HudPanel panel, ConfigEntry<bool> entry)
+    {
+        if ((_pendingPanels & (1 << (int)panel)) != 0)
+        {
+            entry.Value = !entry.Value;
+        }
+    }
+
+    private void Layout(out Rect top, out Rect left, out Rect command, out Rect right, out Rect status, out Rect help, out Rect editor)
     {
         float width = Screen.width;
         float height = Screen.height;
         float body = TopHeight + Gap * 2f;
-        float bottom = height - StatusHeight - Gap;
+        bool listShown = Plugin.ShowEntityList.Value;
+        bool dockShown = Plugin.ShowDock.Value;
 
         top = new Rect(Gap, Gap, width - Gap * 2f, TopHeight);
         status = new Rect(Gap, height - StatusHeight - Gap * 0.5f, width - Gap * 2f, StatusHeight);
+        float floor = Plugin.ShowStatusBar.Value ? status.y - Gap : height - Gap;
 
-        float cardSpace = _cardShown ? CardHeight + Gap : 0f;
-        left = new Rect(Gap, body, LeftWidth, Mathf.Max(120f, bottom - body - cardSpace - Gap));
-        card = new Rect(Gap, left.yMax + Gap, LeftWidth, CardHeight);
+        float contentLeft = Gap;
+        left = new Rect(Gap, body, 0f, 0f);
+        if (listShown)
+        {
+            left = Plugin.EntityListCollapsed.Value
+                ? new Rect(Gap, body, ListRailWidth, ListRailHeight)
+                : new Rect(Gap, body, LeftWidth, Mathf.Max(120f, floor - body));
+            contentLeft = left.xMax + Gap;
+        }
 
-        right = _dockOpen
-            ? new Rect(width - RightWidth - Gap, body, RightWidth, Mathf.Max(200f, bottom - body - Gap))
-            : new Rect(width - RightWidth - Gap, body, RightWidth, 34f);
+        float commandTop = _commandShown ? floor - CommandBar.Height : floor;
+        float contentRight = width - Gap;
+        right = new Rect(width - Gap, body, 0f, 0f);
+        if (dockShown)
+        {
+            if (_dockOpen)
+            {
+                right = new Rect(width - RightWidth - Gap, body, RightWidth, Mathf.Max(200f, (_commandShown ? commandTop - Gap : floor) - body));
+            }
+            else
+            {
+                right = new Rect(width - DockRailWidth - Gap, body, DockRailWidth, DockRailButtons * (DockRailButtonHeight + 4f) + 12f);
+                contentRight = right.x - Gap;
+            }
+        }
+        command = new Rect(contentLeft, commandTop, Mathf.Max(0f, contentRight - contentLeft), CommandBar.Height);
 
         help = new Rect(width / 2f - 330f, height / 2f - 180f, 660f, 360f);
 
         float editorRight = right.x - Gap;
-        float editorWidth = Mathf.Min(EditorWidth, editorRight - (Gap + LeftWidth + Gap));
+        float editorWidth = Mathf.Min(EditorWidth, editorRight - contentLeft);
         if (editorWidth < EditorMinWidth)
         {
             editorWidth = Mathf.Min(EditorWidth, editorRight - Gap);
@@ -354,17 +435,26 @@ internal sealed class PerunHud
 
         _uiRects.Clear();
         _uiRects.Add(top);
-        _uiRects.Add(left);
-        if (_cardShown)
+        if (listShown)
         {
-            _uiRects.Add(card);
+            _uiRects.Add(left);
         }
-        _uiRects.Add(right);
+        if (_commandShown)
+        {
+            _uiRects.Add(command);
+        }
+        if (dockShown)
+        {
+            _uiRects.Add(right);
+        }
         if (_editorShown)
         {
             _uiRects.Add(editor);
         }
-        _uiRects.Add(status);
+        if (Plugin.ShowStatusBar.Value)
+        {
+            _uiRects.Add(status);
+        }
         if (HelpVisible)
         {
             _uiRects.Add(help);
@@ -390,6 +480,11 @@ internal sealed class PerunHud
         GUILayout.BeginHorizontal();
         GUILayout.Label(LabelTitle, Theme.Title, TitleOptions);
         GUILayout.Label(_topInfo, Theme.BarText, Theme.ExpandHeightOptions);
+        GUILayout.Space(8f);
+        PanelToggle(HudPanel.List, Plugin.ShowEntityList.Value, ChipPanelList, ListToggleOptions);
+        PanelToggle(HudPanel.Command, Plugin.ShowCommandBar.Value, ChipPanelCommand, CommandToggleOptions);
+        PanelToggle(HudPanel.Dock, Plugin.ShowDock.Value, ChipPanelDock, DockToggleOptions);
+        PanelToggle(HudPanel.Status, Plugin.ShowStatusBar.Value, ChipPanelStatus, StatusToggleOptions);
         GUILayout.FlexibleSpace();
 
         if (GUILayout.Toggle(View.RtsVision.On, View.RtsVision.Label, Theme.Tab, VisionOptions) != View.RtsVision.On)
@@ -418,99 +513,31 @@ internal sealed class PerunHud
         GUILayout.EndArea();
     }
 
+    private void PanelToggle(HudPanel panel, bool on, string label, GUILayoutOption[] options)
+    {
+        if (GUILayout.Toggle(on, label, Theme.Tab, options) != on)
+        {
+            TogglePanel(panel);
+        }
+    }
+
     private void DrawLeft(Rect rect)
     {
         GUI.Box(rect, GUIContent.none, Theme.Panel);
+        if (Plugin.EntityListCollapsed.Value)
+        {
+            if (GUI.Button(new Rect(rect.x + 4f, rect.y + 4f, rect.width - 8f, rect.height - 8f), _listRail, Theme.RailButton))
+            {
+                _pendingListToggle = true;
+            }
+            return;
+        }
+
         GUILayout.BeginArea(new Rect(rect.x + 8f, rect.y + 8f, rect.width - 16f, rect.height - 16f));
-        _entities.DrawContent(_mode);
-        GUILayout.EndArea();
-    }
-
-    private void DrawCard(Rect rect)
-    {
-        CursorPicker picker = _mode.Picker;
-        GUI.Box(rect, GUIContent.none, Theme.Panel);
-        GUILayout.BeginArea(new Rect(rect.x + 8f, rect.y + 8f, rect.width - 16f, rect.height - 16f));
-        GUILayout.Label(_cardTitle, Theme.Header);
-
-        Rect bar = GUILayoutUtility.GetRect(rect.width - 16f, 8f);
-        if (Event.current.type == EventType.Repaint && _cardHealth <= 100)
+        if (_entities.DrawContent(_mode))
         {
-            Rect inner = new(bar.x, bar.y + 2f, bar.width, 5f);
-            Theme.Rect(inner, new Color(1f, 1f, 1f, 0.08f));
-            float t = _cardHealth / 100f;
-            Theme.Rect(new Rect(inner.x, inner.y, inner.width * t, inner.height), Color.Lerp(Theme.Danger, new Color(0.45f, 0.9f, 0.45f), t));
+            _pendingListToggle = true;
         }
-
-        GUILayout.Label(_cardInfo, Theme.Small);
-        GUILayout.FlexibleSpace();
-
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button(ChipFlyTo, Theme.Button))
-        {
-            _mode.FocusSelected();
-        }
-        bool locked = _mode.Camera.Following != null;
-        if (GUILayout.Toggle(locked, ChipLockCam, Theme.Tab) != locked)
-        {
-            _mode.ToggleLock();
-        }
-        GUI.enabled = _mode.CanControlSelection;
-        if (GUILayout.Button(_controlLabel, Theme.Button))
-        {
-            _mode.RequestControl();
-        }
-        GUI.enabled = true;
-        GUILayout.EndHorizontal();
-        bool actionable = !_mode.SelectionWatchOnly;
-        GUI.enabled = actionable;
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button(ChipHeal, Theme.Button))
-        {
-            _mode.HealSelection();
-        }
-        if (GUILayout.Toggle(_mode.TeleportArmed, ChipTeleport, Theme.Tab) && !_mode.TeleportArmed)
-        {
-            _mode.ArmTeleport();
-        }
-        if (GUILayout.Button(ChipHalt, Theme.Button))
-        {
-            _mode.HaltSelection();
-        }
-        GUILayout.EndHorizontal();
-        GUI.enabled = actionable && Commands.CanUseOrders;
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Toggle(_mode.PatrolArmed, ChipPatrol, Theme.Tab) && !_mode.PatrolArmed)
-        {
-            _mode.ArmPatrol();
-        }
-        if (GUILayout.Toggle(_mode.FollowArmed, ChipFollow, Theme.Tab) && !_mode.FollowArmed)
-        {
-            _mode.ArmFollow();
-        }
-        if (GUILayout.Button(ChipStances[(int)_mode.LastStance], Theme.Button))
-        {
-            _mode.CycleStance();
-        }
-        GUILayout.EndHorizontal();
-        GUI.enabled = actionable;
-        GUILayout.BeginHorizontal();
-        GUI.enabled = true;
-        if (GUILayout.Button(ChipDeselect, Theme.Button))
-        {
-            picker.ClearSelection();
-        }
-        GUI.enabled = actionable;
-        if (GUILayout.Button(ChipRemove, Theme.DangerButton))
-        {
-            _mode.RemoveSelection(false);
-        }
-        if (GUILayout.Button(ChipKill, Theme.DangerButton))
-        {
-            _mode.RemoveSelection(true);
-        }
-        GUI.enabled = true;
-        GUILayout.EndHorizontal();
         GUILayout.EndArea();
     }
 
@@ -520,10 +547,10 @@ internal sealed class PerunHud
         GUILayout.BeginArea(new Rect(rect.x + 8f, rect.y + 6f, rect.width - 16f, rect.height - 12f));
 
         GUILayout.BeginHorizontal();
-        bool units = _dockOpen && _tab == AssetTab.Units;
-        bool environment = _dockOpen && _tab == AssetTab.Environment;
-        bool arsenal = _dockOpen && _tab == AssetTab.Arsenal;
-        bool events = _dockOpen && _tab == AssetTab.Events;
+        bool units = _tab == AssetTab.Units;
+        bool environment = _tab == AssetTab.Environment;
+        bool arsenal = _tab == AssetTab.Arsenal;
+        bool events = _tab == AssetTab.Events;
         if (GUILayout.Toggle(units, ChipUnits, Theme.Tab) != units)
         {
             _pendingTab = (int)AssetTab.Units;
@@ -540,35 +567,55 @@ internal sealed class PerunHud
         {
             _pendingTab = (int)AssetTab.Events;
         }
-        if (_dockOpen && GUILayout.Button(GlyphClose, Theme.Button, Theme.CloseButtonOptions))
+        if (GUILayout.Button(GlyphDrawerExpand, Theme.Chevron, Theme.CloseButtonOptions))
         {
             _pendingClose = true;
         }
         GUILayout.EndHorizontal();
 
-        if (_dockOpen)
+        GUILayout.Space(6f);
+        if (_tab == AssetTab.Units)
         {
-            GUILayout.Space(6f);
-            if (_tab == AssetTab.Units)
-            {
-                _spawn.DrawContent();
-            }
-            else if (_tab == AssetTab.Arsenal)
-            {
-                _arsenal.DrawContent(_mode.Picker.Selection, _spawn.Chosen, _spawn.RoleName);
-            }
-            else if (_tab == AssetTab.Events)
-            {
-                _events.DrawContent();
-            }
-            else
-            {
-                _envScroll = GUILayout.BeginScrollView(_envScroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
-                _weather.DrawContent();
-                GUILayout.EndScrollView();
-            }
+            _spawn.DrawContent();
+        }
+        else if (_tab == AssetTab.Arsenal)
+        {
+            _arsenal.DrawContent(_mode.Picker.Selection, _spawn.Chosen, _spawn.RoleName);
+        }
+        else if (_tab == AssetTab.Events)
+        {
+            _events.DrawContent();
+        }
+        else
+        {
+            _envScroll = GUILayout.BeginScrollView(_envScroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
+            _weather.DrawContent();
+            GUILayout.EndScrollView();
         }
 
+        GUILayout.EndArea();
+    }
+
+    private void DrawDockRail(Rect rect)
+    {
+        GUI.Box(rect, GUIContent.none, Theme.Panel);
+        GUILayout.BeginArea(new Rect(rect.x + 6f, rect.y + 6f, rect.width - 12f, rect.height - 12f));
+        if (GUILayout.Button(RailUnits, Theme.RailButton, RailOptions))
+        {
+            _pendingTab = (int)AssetTab.Units;
+        }
+        if (GUILayout.Button(RailEnvironment, Theme.RailButton, RailOptions))
+        {
+            _pendingTab = (int)AssetTab.Environment;
+        }
+        if (GUILayout.Button(RailArsenal, Theme.RailButton, RailOptions))
+        {
+            _pendingTab = (int)AssetTab.Arsenal;
+        }
+        if (GUILayout.Button(RailEvents, Theme.RailButton, RailOptions))
+        {
+            _pendingTab = (int)AssetTab.Events;
+        }
         GUILayout.EndArea();
     }
 
@@ -739,10 +786,29 @@ internal sealed class PerunHud
         IReadOnlyList<Player> selected = picker.Selection;
         for (int i = 0; i < selected.Count; i++)
         {
-            if (Commands.TryGetOrder(selected[i], out Vector3 target, out _, out bool forcedOrder) && CursorPicker.ToScreen(camera, target, out Vector2 destination))
+            Player unit = selected[i];
+            if (!Commands.TryGetOrder(unit, out Vector3 target, out _, out bool forcedOrder))
+            {
+                continue;
+            }
+            if (Plugin.OrderLines.Value)
+            {
+                DrawOrderLine(camera, unit, target, forcedOrder);
+            }
+            if (CursorPicker.ToScreen(camera, target, out Vector2 destination))
             {
                 GUI.Label(new Rect(destination.x - 20f, destination.y - 20f, 40f, 40f), forcedOrder ? MarkerForced : MarkerMove, _marker);
             }
+        }
+
+        DrawGrenadeTargets(camera);
+
+        if (picker.Circling)
+        {
+            Color previous = GUI.color;
+            GUI.color = Theme.Order;
+            DottedCircle(camera, picker.CircleCenter, picker.CircleRadius);
+            GUI.color = previous;
         }
 
         if (picker.Dragging)
@@ -863,6 +929,101 @@ internal sealed class PerunHud
         DrawWedge(camera, picker, _teleportColors, false);
     }
 
+    private void DrawOrderLine(Camera camera, Player unit, Vector3 target, bool forced)
+    {
+        _dot ??= Dot(32);
+        Color previous = GUI.color;
+        GUI.color = forced ? Theme.Accent : Theme.Order;
+        DottedLine(camera, unit.Position, target);
+
+        BotOwner bot = unit.AIData?.BotOwner;
+        if (!OrderService.TryGet(bot, out MoveOrder order))
+        {
+            GUI.color = previous;
+            return;
+        }
+        if (order.Defend)
+        {
+            DottedCircle(camera, order.Center, order.Radius);
+        }
+        if (order.Route != null && order.Route.Length > 1)
+        {
+            Vector3[] route = order.Route;
+            for (int i = 1; i < route.Length; i++)
+            {
+                DottedLine(camera, route[i - 1], route[i]);
+            }
+            if (order.Loop && route.Length > 2)
+            {
+                DottedLine(camera, route[route.Length - 1], route[0]);
+            }
+            for (int i = 0; i < route.Length; i++)
+            {
+                if (CursorPicker.ToScreen(camera, route[i], out Vector2 point))
+                {
+                    GUI.DrawTexture(new Rect(point.x - RoutePointSize / 2f, point.y - RoutePointSize / 2f, RoutePointSize, RoutePointSize), _dot);
+                }
+            }
+        }
+        GUI.color = previous;
+    }
+
+    private void DrawGrenadeTargets(Camera camera)
+    {
+        ItemOrders.GrenadeTargets(_grenadeThrowers, _grenadeTargets);
+        if (_grenadeTargets.Count == 0)
+        {
+            return;
+        }
+        _dot ??= Dot(32);
+        Color previous = GUI.color;
+        GUI.color = Theme.Danger;
+        for (int i = 0; i < _grenadeTargets.Count; i++)
+        {
+            if (Plugin.OrderLines.Value)
+            {
+                DottedLine(camera, _grenadeThrowers[i], _grenadeTargets[i]);
+            }
+            if (CursorPicker.ToScreen(camera, _grenadeTargets[i], out Vector2 target))
+            {
+                GUI.Label(new Rect(target.x - 20f, target.y - 20f, 40f, 40f), MarkerGrenade, _marker);
+            }
+        }
+        GUI.color = previous;
+    }
+
+    private void DottedCircle(Camera camera, Vector3 center, float radius)
+    {
+        _dot ??= Dot(32);
+        int dots = Mathf.Clamp(Mathf.RoundToInt(radius * Mathf.PI * 2f / OrderDotSpacing), CircleMinDots, CircleMaxDots);
+        for (int i = 0; i < dots; i++)
+        {
+            float angle = i * Mathf.PI * 2f / dots;
+            Vector3 point = center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius;
+            if (CursorPicker.ToScreen(camera, point, out Vector2 screen))
+            {
+                GUI.DrawTexture(new Rect(screen.x - OrderDotSize / 2f, screen.y - OrderDotSize / 2f, OrderDotSize, OrderDotSize), _dot);
+            }
+        }
+        if (CursorPicker.ToScreen(camera, center, out Vector2 middle))
+        {
+            GUI.DrawTexture(new Rect(middle.x - RoutePointSize / 2f, middle.y - RoutePointSize / 2f, RoutePointSize, RoutePointSize), _dot);
+        }
+    }
+
+    private void DottedLine(Camera camera, Vector3 from, Vector3 to)
+    {
+        float length = Vector3.Distance(from, to);
+        int dots = Mathf.Min(OrderMaxDots, Mathf.FloorToInt(length / OrderDotSpacing));
+        for (int i = 1; i < dots; i++)
+        {
+            if (CursorPicker.ToScreen(camera, Vector3.Lerp(from, to, (float)i / dots), out Vector2 screen))
+            {
+                GUI.DrawTexture(new Rect(screen.x - OrderDotSize / 2f, screen.y - OrderDotSize / 2f, OrderDotSize, OrderDotSize), _dot);
+            }
+        }
+    }
+
     // The game lays the strike grid as an axis-aligned square around the point (zone Rotate is set to 0).
     private void DrawStrikeArea(Camera camera, Vector3 center, float side)
     {
@@ -963,19 +1124,16 @@ internal sealed class PerunHud
         }
         _statusLeft = b.ToString();
 
-        _statusRight = _spawn.Group != null
-            ? LabelPlacingGroupClick
-            : _spawn.Armed
-                ? LabelPlacingClickThe
-                : _mode.TeleportArmed
-                    ? LabelPlacingTeleport
-                    : _mode.PatrolArmed
-                        ? LabelPlacingPatrol
-                        : _mode.FollowArmed
-                            ? LabelPlacingFollow
-                            : _events.Armed
-                                ? LabelPlacingMortar
-                                : _hint;
+        _statusRight = _spawn.Group != null ? LabelPlacingGroupClick
+            : _spawn.Armed ? LabelPlacingClickThe
+            : _mode.TeleportArmed ? LabelPlacingTeleport
+            : _mode.MoveArmed ? LabelPlacingMove
+            : _mode.GrenadeArmed ? LabelPlacingGrenade
+            : _mode.DefendArmed ? LabelPlacingDefend
+            : _mode.PatrolArmed ? LabelPlacingPatrol
+            : _mode.FollowArmed ? LabelPlacingFollow
+            : _events.Armed ? LabelPlacingMortar
+            : _hint;
 
         b.Clear();
         if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance.GameDateTime != null)
@@ -993,75 +1151,14 @@ internal sealed class PerunHud
         }
         _topInfo = b.ToString();
 
-        BuildCard(picker);
-    }
-
-    private void BuildCard(CursorPicker picker)
-    {
-        int count = picker.Selection.Count;
-        if (count == 0)
+        int units = Commands.AliveCount;
+        if (units != _listRailCount)
         {
-            return;
+            _listRailCount = units;
+            _listRail = string.Format(LabelRailList, units);
         }
 
-        StringBuilder b = _builder.Clear();
-        if (count == 1)
-        {
-            Player unit = picker.Selected;
-            b.Append(MarkupColorOpen).Append(BotKinds.Hex(BotKinds.Classify(unit))).Append('>').Append(unit.Profile?.Nickname ?? LabelUnknown).Append(MarkupColorEnd);
-            if (Commands.IsOurs(unit))
-            {
-                b.Append("  " + MarkupColorOpen + ColorAccent + ">" + GlyphStar + MarkupColorEnd);
-            }
-            _cardTitle = b.ToString();
-
-            _cardHealth = HealthPercent(unit);
-            b.Clear();
-            if (unit.Profile != null && Bots.IsBot(unit))
-            {
-                b.Append(SpawnNames.Of(unit.Profile.Info.Settings.Role));
-            }
-            else
-            {
-                b.Append(LabelPlayer);
-            }
-            if (_cardHealth <= 100)
-            {
-                b.Append(SeparatorDot).Append(Theme.Percent(_cardHealth)).Append(LabelHealthSuffix);
-            }
-            if (Commands.TryGetOrder(unit, out Vector3 destination, out bool run, out bool forced))
-            {
-                b.Append("\n" + MarkupColorOpen + ColorAccent + ">").Append(forced ? LabelForcedMove : run ? LabelRunning : LabelMoving).Append(MarkupColorEnd).Append(SeparatorDot).Append(Mathf.RoundToInt(Vector3.Distance(unit.Position, destination))).Append(LabelMetersToGo);
-            }
-            else
-            {
-                b.Append(LabelNoOrders);
-            }
-            _cardInfo = b.ToString();
-            return;
-        }
-
-        b.Append(count).Append(LabelUnitsSelected);
-        _cardTitle = b.ToString();
-        _cardHealth = 127;
-        b.Clear();
-        int ordered = 0;
-        int ours = 0;
-        IReadOnlyList<Player> selection = picker.Selection;
-        for (int i = 0; i < selection.Count; i++)
-        {
-            Player unit = selection[i];
-            if (Commands.HasOrder(unit))
-            {
-                ordered++;
-            }
-            if (Commands.IsOurs(unit))
-            {
-                ours++;
-            }
-        }
-        b.Append(ours).Append(LabelYoursSuffix).Append(ordered).Append(LabelWithOrdersHint);
-        _cardInfo = b.ToString();
+        _command.Refresh(_mode);
     }
 
     private void DrawLabels(Camera camera, CursorPicker picker, GameWorld world)
@@ -1354,7 +1451,7 @@ internal sealed class PerunHud
         b.Append(SpawnNames.Of(profile.Info.Settings.Role)).Append(SeparatorDot).Append(profile.Nickname);
     }
 
-    private static int HealthPercent(Player player)
+    internal static int HealthPercent(Player player)
     {
         IHealthController health = player.HealthController;
         if (health == null)

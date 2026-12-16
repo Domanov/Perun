@@ -27,6 +27,7 @@ public class Plugin : BaseUnityPlugin
     internal static ManualLogSource Log;
 
     internal static ConfigEntry<KeyboardShortcut> ToggleKey;
+    internal static ConfigEntry<KeyboardShortcut> ProbeKey;
     internal static ConfigEntry<bool> DropAtCursor;
 
     internal static ConfigEntry<float> PanSpeed;
@@ -47,6 +48,13 @@ public class Plugin : BaseUnityPlugin
     internal static readonly System.Collections.Generic.Dictionary<BotKind, ConfigEntry<Color>> KindColors = new();
     internal static ConfigEntry<Color> SelectionColor;
     internal static ConfigEntry<float> LabelDistance;
+    internal static ConfigEntry<bool> ShowEntityList;
+    internal static ConfigEntry<bool> ShowCommandBar;
+    internal static ConfigEntry<bool> ShowDock;
+    internal static ConfigEntry<bool> ShowStatusBar;
+    internal static ConfigEntry<bool> EntityListCollapsed;
+    internal static ConfigEntry<bool> TileIcons;
+    internal static ConfigEntry<bool> OrderLines;
 
     internal static ConfigEntry<bool> Verbose;
     internal static ConfigEntry<string> GameMasterPassword;
@@ -94,6 +102,7 @@ public class Plugin : BaseUnityPlugin
         Compat.SmoothieControl.Enable();
         HealthPatches.Enable();
         DrakiaXYZ.BigBrain.Brains.BrainManager.AddCustomLayer(typeof(Orders.PerunOrderLayer), Orders.PerunOrderLayer.Brains, Orders.PerunOrderLayer.LayerPriority);
+        DrakiaXYZ.BigBrain.Brains.BrainManager.AddCustomLayer(typeof(Orders.PerunItemLayer), Orders.PerunOrderLayer.Brains, Orders.PerunItemLayer.LayerPriority);
         DrakiaXYZ.BigBrain.Brains.BrainManager.AddCustomLayer(typeof(Orders.PerunEscortLayer), Orders.PerunOrderLayer.Brains, Orders.PerunEscortLayer.LayerPriority);
 
         _mode = new PerunMode();
@@ -113,6 +122,7 @@ public class Plugin : BaseUnityPlugin
     {
         Compat.OrbitCompat.Enable();
         Compat.FovFixCompat.Enable();
+        Compat.WinterCompat.Enable();
         Compat.RealismCompat.Enable();
         Compat.FikaDeathGuard.Enable();
         Compat.FikaBridgeLoader.Load(System.IO.Path.GetDirectoryName(Info.Location), gameObject, Config);
@@ -126,9 +136,11 @@ public class Plugin : BaseUnityPlugin
             Diagnostics.Tick(Config);
             WorldPause.Tick();
             Orders.OrderService.Tick();
+            Orders.ItemOrders.Tick();
             Units.GroupLeadership.Tick();
             _mode.Tick();
             View.RtsVision.Tick();
+            Compat.RenderProbe.Tick(_mode);
         }
         catch (System.Exception ex)
         {
@@ -211,6 +223,22 @@ public class Plugin : BaseUnityPlugin
 
         SelectionColor = Config.Bind(ConfigSectionDisplay, ConfigKeySelectionColour, new Color(0.24f, 1f, 0.43f, 1f),
             new ConfigDescription(ConfigDescriptionSelectionColour, null, new ConfigurationManagerAttributes { Order = 85 }));
+        TileIcons = Config.Bind(ConfigSectionDisplay, ConfigKeyCommandIcons, true,
+            new ConfigDescription(ConfigDescriptionCommandIcons, null, new ConfigurationManagerAttributes { Order = 84 }));
+        OrderLines = Config.Bind(ConfigSectionDisplay, ConfigKeyOrderLines, true,
+            new ConfigDescription(ConfigDescriptionOrderLines, null, new ConfigurationManagerAttributes { Order = 83 }));
+
+        // Toggled in game (top bar, 1-4, chevrons); kept in the config so they last between raids.
+        ShowEntityList = Config.Bind(ConfigSectionDisplay, ConfigKeyShowEntityList, true,
+            new ConfigDescription(ConfigDescriptionPanelState, null, new ConfigurationManagerAttributes { Browsable = false }));
+        ShowCommandBar = Config.Bind(ConfigSectionDisplay, ConfigKeyShowCommandBar, true,
+            new ConfigDescription(ConfigDescriptionPanelState, null, new ConfigurationManagerAttributes { Browsable = false }));
+        ShowDock = Config.Bind(ConfigSectionDisplay, ConfigKeyShowDock, true,
+            new ConfigDescription(ConfigDescriptionPanelState, null, new ConfigurationManagerAttributes { Browsable = false }));
+        ShowStatusBar = Config.Bind(ConfigSectionDisplay, ConfigKeyShowStatusBar, true,
+            new ConfigDescription(ConfigDescriptionPanelState, null, new ConfigurationManagerAttributes { Browsable = false }));
+        EntityListCollapsed = Config.Bind(ConfigSectionDisplay, ConfigKeyEntityListCollapsed, false,
+            new ConfigDescription(ConfigDescriptionPanelState, null, new ConfigurationManagerAttributes { Browsable = false }));
 
         (BotKind kind, string name, string hex)[] colors =
         {
@@ -243,6 +271,8 @@ public class Plugin : BaseUnityPlugin
 
         Verbose = Config.Bind(ConfigSectionDebug, ConfigKeyVerboseLogging, false,
             new ConfigDescription(ConfigDescriptionVerboseLogging, null, new ConfigurationManagerAttributes { Order = 100 }));
+        ProbeKey = Config.Bind(ConfigSectionDebug, ConfigKeyProbeKey, new KeyboardShortcut(KeyCode.F9, KeyCode.LeftControl),
+            new ConfigDescription(ConfigDescriptionProbeKey, null, new ConfigurationManagerAttributes { Order = 90 }));
     }
 }
 
@@ -250,4 +280,5 @@ internal sealed class ConfigurationManagerAttributes
 {
     public int? Order;
     public bool? IsAdvanced;
+    public bool? Browsable;
 }

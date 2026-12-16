@@ -144,7 +144,11 @@ internal static class ArsenalCrate
         IsOpen = true;
         try
         {
-            owner.ShowInventoryScreenLoot(_stash, () => IsOpen = false, false);
+            owner.ShowInventoryScreenLoot(_stash, () =>
+            {
+                IsOpen = false;
+                ArsenalOps.RefreshAi(unit);
+            }, false);
         }
         catch
         {

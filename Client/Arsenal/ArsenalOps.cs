@@ -814,6 +814,9 @@ internal static class ArsenalOps
             {
                 bot.WeaponManager.Reload.NoAmmoForReloadCached = false;
             }
+            // The grenade and meds controllers cache what they found; only looting a body marks them stale.
+            bot.WeaponManager.Grenades?.SetDirty();
+            bot.Medecine?.RefreshCurMeds();
         }
         catch (Exception ex)
         {

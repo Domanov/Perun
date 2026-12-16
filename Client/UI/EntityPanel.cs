@@ -66,7 +66,7 @@ internal sealed class EntityPanel
         }
     }
 
-    public void DrawContent(PerunMode mode)
+    public bool DrawContent(PerunMode mode)
     {
         if (Event.current.type == EventType.Layout)
         {
@@ -87,6 +87,7 @@ internal sealed class EntityPanel
         GUILayout.BeginHorizontal();
         GUILayout.Label(_header, Theme.Header, Theme.ExpandWidthOptions);
         _oursOnlyWanted = GUILayout.Toggle(_oursOnlyWanted, LabelMine, Theme.Tab, MineToggleOptions);
+        bool collapse = GUILayout.Button(GlyphDrawerCollapse, Theme.Chevron, Theme.CloseButtonOptions);
         GUILayout.EndHorizontal();
 
         _list.Plan(_rows.Count, _scroll);
@@ -125,6 +126,7 @@ internal sealed class EntityPanel
         GUILayout.EndScrollView();
         _list.MeasureView();
         GUILayout.Label(LabelHint, Theme.Small);
+        return collapse;
     }
 
     private void Clicked(PerunMode mode, Player player)
