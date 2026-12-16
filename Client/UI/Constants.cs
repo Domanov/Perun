@@ -18,6 +18,8 @@ internal static class Constants
         internal const string ColorDanger = "#ff5a4a";
 
         internal const string GlyphClose = "✕";
+        internal const string GlyphDrawerCollapse = "«";
+        internal const string GlyphDrawerExpand = "»";
         internal const string GlyphCrown = "♛";
         internal const string GlyphStar = "★";
         internal const string GlyphOrdered = "»";
@@ -225,27 +227,26 @@ internal static class Constants
     internal static class PerunHud
     {
         internal const string ChipReturn = "RETURN  ({0})";
-        internal const string ChipControl = "Control ({0})";
         internal const string ChipResume = "▶  RESUME  (P)";
         internal const string ChipPause = "❚❚  PAUSE  (P)";
         internal const string ChipHide = "HIDE  (H)";
         internal const string ChipHelp = "HELP  (F1)";
-        internal const string ChipFlyTo = "Fly to";
-        internal const string ChipLockCam = "Lock cam";
-        internal const string ChipHeal = "Heal";
-        internal const string ChipTeleport = "Teleport";
-        internal const string ChipHalt = "Halt";
-        internal const string ChipPatrol = "Patrol";
-        internal const string ChipFollow = "Follow";
-        internal static readonly string[] ChipStances = { "Stance: Stand", "Stance: Crouch", "Stance: Prone" };
-        internal const string ChipDeselect = "Deselect";
-        internal const string ChipRemove = "Remove";
-        internal const string ChipKill = "Kill";
+        internal const string MarkupKeyOpen = "<size=10><color=#99A8B8>";
+        internal const string MarkupKeyEnd = "</color></size>";
+        internal const string ChipPanelList = "List " + MarkupKeyOpen + "1" + MarkupKeyEnd;
+        internal const string ChipPanelCommand = "Command " + MarkupKeyOpen + "2" + MarkupKeyEnd;
+        internal const string ChipPanelDock = "Dock " + MarkupKeyOpen + "3" + MarkupKeyEnd;
+        internal const string ChipPanelStatus = "Status " + MarkupKeyOpen + "4" + MarkupKeyEnd;
         internal const string ChipUnits = "UNITS  (B)";
         internal const string ChipEnvironment = "ENV  (T)";
         internal const string ChipArsenal = "ARSENAL  (I)";
         internal const string ChipEvents = "EVENTS";
         internal const string ChipCloseHelp = "Close  (F1)";
+        internal const string RailUnits = "UNITS\n<size=9><color=#99A8B8>B</color></size>";
+        internal const string RailEnvironment = "ENV\n<size=9><color=#99A8B8>T</color></size>";
+        internal const string RailArsenal = "ARSENAL\n<size=9><color=#99A8B8>I</color></size>";
+        internal const string RailEvents = "EVENTS";
+        internal const string LabelRailList = Markup.GlyphDrawerExpand + "\n{0}";
 
         internal const string LabelHelpHint = "<color=#7f8a95>F1 help · H hide · {0} return</color>";
         internal const string LabelTitle = "PERUN";
@@ -271,6 +272,7 @@ internal static class Constants
         internal const string LabelLockRelease = " · L or WASD releases</color>";
         internal const string LabelPlacingGroupClick = "<color=#ffc847>Placing group: click · drag to turn · Ctrl+wheel spread · RMB cancels</color>";
         internal const string LabelPlacingClickThe = "<color=#ffc847>Placing: click the map · drag to turn · RMB cancels</color>";
+        internal const string LabelPlacingMove = "<color=#ffc847>Move: click the map · Shift runs · Ctrl forces · RMB cancels</color>";
         internal const string LabelPlacingPatrol = "<color=#ffc847>Patrol: click the map · Shift runs · RMB cancels</color>";
         internal const string LabelPlacingFollow = "<color=#ffc847>Follow: click a unit · Shift runs · RMB cancels</color>";
         internal const string LabelPlacingMortar = "<color=#ffc847>Mortar strike: click the map · RMB cancels</color>";
@@ -279,16 +281,6 @@ internal static class Constants
         internal const string LabelUnitsHeader = "<color=#7f8a95>UNITS</color>  ";
         internal const string LabelSpawningTail = " spawning</color>";
         internal const string LabelWorldPaused = "     <color=#ffc847><b>WORLD PAUSED</b></color>";
-        internal const string LabelPlayer = "Player";
-        internal const string LabelHealthSuffix = " health";
-        internal const string LabelForcedMove = "Forced move";
-        internal const string LabelRunning = "Running";
-        internal const string LabelMoving = "Moving";
-        internal const string LabelMetersToGo = " m to go";
-        internal const string LabelNoOrders = "\nNo orders";
-        internal const string LabelUnitsSelected = " UNITS SELECTED";
-        internal const string LabelYoursSuffix = " yours · ";
-        internal const string LabelWithOrdersHint = " with orders\nRMB on the map to move them";
         internal const string LabelYouReturnHere = "you return here";
         internal const string LabelReturnHere = "return here";
         internal const string LabelYouReturnHereMarkup = "<color=#FF33FF>" + LabelYouReturnHere + "</color>";
@@ -317,13 +309,76 @@ internal static class Constants
             "Home back to your body · click the magenta dot to select yourself (Heal, Kill with a confirm), then the map to change where you return · L lock camera on the selected unit · Ctrl+F fly to the selection\n\n" +
             "<b><color=#ffc847>UNITS</color></b>\n" +
             "LMB select · drag a box · Shift adds · click empty ground clears\n" +
-            "RMB move · Shift+RMB run · Ctrl+RMB forced move (ignores enemies) · X halt\n" +
-            "Del remove · Ctrl+Del kill · Heal on the card (click a player to select them) · Alt+right-click teleport (or Teleport on the card, then click)\n" +
-            "Patrol (click the map) · Follow (click a unit) · Stance cycles stand/crouch/prone — on the card, host only, Shift runs\n\n" +
+            "RMB move · Shift+RMB run · Ctrl+RMB forced move (ignores enemies) · X halt · or press Move in the command bar, then click the map\n" +
+            "Del remove · Ctrl+Del kill · Heal in the command bar (click a player to select them) · Alt+right-click teleport (or Teleport in the bar, then click)\n" +
+            "Patrol (click the map) · Follow (click a unit) · Stand / Crouch / Prone — in the Orders section, host only, Shift runs\n\n" +
+            "<b><color=#ffc847>PANELS</color></b>\n" +
+            "1 entity list · 2 command bar · 3 dock · 4 status bar — also the toggles in the top bar · « and » fold the entity list and the dock into a narrow rail, click the rail to open it again\n\n" +
             "<b><color=#ffc847>EDITOR</color></b>\n" +
             "B units browser · T environment · I arsenal (gear of the selected unit) · N vision (night green, white, amber, then thermal white hot, black hot, fusion, rainbow, off) · P pause the world · H hide the interface · F1 this help · {1} leave\n\n" +
             "<b><color=#ffc847>TAKE CONTROL</color></b>\n" +
-            "Select one bot and press {2} (or Control on the card) to play it with the game's own controls, HUD and inventory · {1} gives it back";
+            "Select one bot and press {2} (or Control in the command bar) to play it with the game's own controls, HUD and inventory · {1} gives it back";
+    }
+
+    internal static class CommandBar
+    {
+        internal const string TitleGameMaster = "GAME MASTER";
+        internal const string TitleOrders = "ORDERS";
+        internal const string TitleOrdersHostOnly = "ORDERS · host only";
+        internal const string TitleOrdersProtected = "ORDERS · protected units";
+
+        internal const string MarkupTileKeyOpen = " <size=9><color=#99A8B8>";
+        internal const string MarkupTileKeyEnd = "</color></size>";
+
+        internal const string LabelPlayer = "Player";
+        internal const string LabelUnitsSelected = " UNITS SELECTED";
+        internal const string LabelYoursSuffix = " yours · ";
+        internal const string LabelWithOrders = " with orders\nRMB on the map or Move to send them";
+        internal const string LabelForcedMove = "Forced move";
+        internal const string LabelRunning = "Running";
+        internal const string LabelMoving = "Moving";
+        internal const string LabelMetersToGo = " m to go";
+        internal const string LabelNoOrders = "No orders";
+        internal const string LabelStand = "Stand";
+        internal const string LabelCrouch = "Crouch";
+        internal const string LabelProne = "Prone";
+
+        internal const string TileFlyTo = "Fly to";
+        internal const string TileLockCam = "Lock cam";
+        internal const string TileControl = "Control";
+        internal const string TileHeal = "Heal";
+        internal const string TileTeleport = "Teleport";
+        internal const string TileDeselect = "Deselect";
+        internal const string TileRemove = "Remove";
+        internal const string TileKill = "Kill";
+        internal const string TileMove = "Move";
+        internal const string TileHalt = "Halt";
+        internal const string TilePatrol = "Patrol";
+        internal const string TileFollow = "Follow";
+
+        internal const string GlyphFlyTo = "⌖";
+        internal const string GlyphLockCam = "◎";
+        internal const string GlyphControl = "◆";
+        internal const string GlyphHeal = "✚";
+        internal const string GlyphTeleport = "⇢";
+        internal const string GlyphDeselect = "○";
+        internal const string GlyphRemove = "⊘";
+        internal const string GlyphKill = "✖";
+        internal const string GlyphMove = "➜";
+        internal const string GlyphHalt = "■";
+        internal const string GlyphPatrol = "⟲";
+        internal const string GlyphFollow = "⇉";
+        internal const string GlyphStand = "▲";
+        internal const string GlyphCrouch = "▼";
+        internal const string GlyphProne = "▁";
+
+        internal const string KeyFlyTo = "^F";
+        internal const string KeyLockCam = "L";
+        internal const string KeyTeleport = "Alt";
+        internal const string KeyRemove = "Del";
+        internal const string KeyKill = "^Del";
+        internal const string KeyMove = "RMB";
+        internal const string KeyHalt = "X";
     }
 
     internal static class RoleCatalog

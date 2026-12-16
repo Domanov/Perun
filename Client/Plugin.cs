@@ -47,6 +47,12 @@ public class Plugin : BaseUnityPlugin
     internal static readonly System.Collections.Generic.Dictionary<BotKind, ConfigEntry<Color>> KindColors = new();
     internal static ConfigEntry<Color> SelectionColor;
     internal static ConfigEntry<float> LabelDistance;
+    internal static ConfigEntry<bool> ShowEntityList;
+    internal static ConfigEntry<bool> ShowCommandBar;
+    internal static ConfigEntry<bool> ShowDock;
+    internal static ConfigEntry<bool> ShowStatusBar;
+    internal static ConfigEntry<bool> EntityListCollapsed;
+    internal static ConfigEntry<bool> TileIcons;
 
     internal static ConfigEntry<bool> Verbose;
     internal static ConfigEntry<string> GameMasterPassword;
@@ -211,6 +217,20 @@ public class Plugin : BaseUnityPlugin
 
         SelectionColor = Config.Bind(ConfigSectionDisplay, ConfigKeySelectionColour, new Color(0.24f, 1f, 0.43f, 1f),
             new ConfigDescription(ConfigDescriptionSelectionColour, null, new ConfigurationManagerAttributes { Order = 85 }));
+        TileIcons = Config.Bind(ConfigSectionDisplay, ConfigKeyCommandIcons, true,
+            new ConfigDescription(ConfigDescriptionCommandIcons, null, new ConfigurationManagerAttributes { Order = 84 }));
+
+        // Toggled in game (top bar, 1-4, chevrons); kept in the config so they last between raids.
+        ShowEntityList = Config.Bind(ConfigSectionDisplay, ConfigKeyShowEntityList, true,
+            new ConfigDescription(ConfigDescriptionPanelState, null, new ConfigurationManagerAttributes { Browsable = false }));
+        ShowCommandBar = Config.Bind(ConfigSectionDisplay, ConfigKeyShowCommandBar, true,
+            new ConfigDescription(ConfigDescriptionPanelState, null, new ConfigurationManagerAttributes { Browsable = false }));
+        ShowDock = Config.Bind(ConfigSectionDisplay, ConfigKeyShowDock, true,
+            new ConfigDescription(ConfigDescriptionPanelState, null, new ConfigurationManagerAttributes { Browsable = false }));
+        ShowStatusBar = Config.Bind(ConfigSectionDisplay, ConfigKeyShowStatusBar, true,
+            new ConfigDescription(ConfigDescriptionPanelState, null, new ConfigurationManagerAttributes { Browsable = false }));
+        EntityListCollapsed = Config.Bind(ConfigSectionDisplay, ConfigKeyEntityListCollapsed, false,
+            new ConfigDescription(ConfigDescriptionPanelState, null, new ConfigurationManagerAttributes { Browsable = false }));
 
         (BotKind kind, string name, string hex)[] colors =
         {
@@ -250,4 +270,5 @@ internal sealed class ConfigurationManagerAttributes
 {
     public int? Order;
     public bool? IsAdvanced;
+    public bool? Browsable;
 }

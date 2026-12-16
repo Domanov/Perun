@@ -73,6 +73,7 @@ internal sealed class PerunMode
     private bool _returnArmed;
     private bool _patrolArmed;
     private bool _followArmed;
+    private bool _moveArmed;
     private Player _settling;
     private readonly CameraFlight _flight = new();
     private bool _flyingBack;
@@ -101,7 +102,11 @@ internal sealed class PerunMode
             (KeyCode.H, false, _ => ToggleHud()),
             (KeyCode.F1, false, _ => ToggleHelp()),
             (KeyCode.L, false, _ => ToggleLock()),
-            (KeyCode.Home, false, _ => BackToBody())
+            (KeyCode.Home, false, _ => BackToBody()),
+            (KeyCode.Alpha1, false, _ => Hud?.TogglePanel(HudPanel.List)),
+            (KeyCode.Alpha2, false, _ => Hud?.TogglePanel(HudPanel.Command)),
+            (KeyCode.Alpha3, false, _ => Hud?.TogglePanel(HudPanel.Dock)),
+            (KeyCode.Alpha4, false, _ => Hud?.TogglePanel(HudPanel.Status))
         };
 
         Picker.PlaceHandler = PlaceUnits;
@@ -164,7 +169,7 @@ internal sealed class PerunMode
         }
     }
 
-    private bool IsPlacing() => _teleportArmed || _returnArmed || _patrolArmed || _followArmed || (Hud != null && (Hud.Spawn.Armed || Hud.Events.Armed));
+    private bool IsPlacing() => _teleportArmed || _returnArmed || _patrolArmed || _followArmed || _moveArmed || (Hud != null && (Hud.Spawn.Armed || Hud.Events.Armed));
 
     public float GroupSpacing { get; private set; } = SpawnService.DefaultGroupSpacing;
 
@@ -224,6 +229,7 @@ internal sealed class PerunMode
         _returnArmed = false;
         _patrolArmed = false;
         _followArmed = false;
+        _moveArmed = false;
         Hud?.Events.Disarm();
         _teleportArmed = true;
         Notify(LabelPickTeleport);
@@ -234,6 +240,44 @@ internal sealed class PerunMode
     public bool FollowArmed => _followArmed;
 
     public OrderStance LastStance { get; private set; } = OrderStance.Stand;
+
+    public bool MoveArmed => _moveArmed;
+
+    // The map click that follows does what a right-click does (Shift runs, Ctrl forces), for players without the habit.
+    public void ArmMove()
+    {
+        if (Picker.Selection.Count == 0)
+        {
+            Notify(LabelSelectUnitsFirst);
+            return;
+        }
+        if (OnlyWatchable())
+        {
+            return;
+        }
+        _returnArmed = false;
+        _teleportArmed = false;
+        _patrolArmed = false;
+        _followArmed = false;
+        Hud?.Spawn.Disarm();
+        Hud?.Events.Disarm();
+        _moveArmed = true;
+        Notify(LabelPickMove);
+    }
+
+    // Stance of the first selected bot (what the stance switch shows), or the last stance ordered.
+    public OrderStance SelectionStance()
+    {
+        for (int i = 0; i < Picker.Selection.Count; i++)
+        {
+            BotOwner bot = Picker.Selection[i].AIData?.BotOwner;
+            if (bot != null)
+            {
+                return OrderService.StanceOf(bot);
+            }
+        }
+        return LastStance;
+    }
 
     public void ArmPatrol()
     {
@@ -273,11 +317,12 @@ internal sealed class PerunMode
         _teleportArmed = false;
         _patrolArmed = false;
         _followArmed = false;
+        _moveArmed = false;
         Hud?.Spawn.Disarm();
         return true;
     }
 
-    public void CycleStance()
+    public void SetStance(OrderStance stance)
     {
         if (!Commands.CanUseOrders)
         {
@@ -293,16 +338,9 @@ internal sealed class PerunMode
         {
             return;
         }
-        BotOwner first = null;
-        for (int i = 0; i < Picker.Selection.Count && first == null; i++)
-        {
-            first = Picker.Selection[i].AIData?.BotOwner;
-        }
-        OrderStance current = first != null ? OrderService.StanceOf(first) : LastStance;
-        OrderStance next = (OrderStance)(((int)current + 1) % StanceCount);
-        Commands.SetStance(Picker.Selection, next);
-        LastStance = next;
-        Notify(string.Format(LabelStanceSet, next));
+        Commands.SetStance(Picker.Selection, stance);
+        LastStance = stance;
+        Notify(string.Format(LabelStanceSet, stance));
     }
 
     private void TeleportSelection(Vector3 point, float? yaw = null)
@@ -953,6 +991,13 @@ internal sealed class PerunMode
             return true;
         }
 
+        if (_moveArmed)
+        {
+            _moveArmed = false;
+            IssueOrder(point, ShiftHeld(), Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
+            return true;
+        }
+
         if (_patrolArmed)
         {
             _patrolArmed = false;
@@ -1031,10 +1076,11 @@ internal sealed class PerunMode
 
     private bool CancelPlacing()
     {
-        if (_patrolArmed || _followArmed)
+        if (_patrolArmed || _followArmed || _moveArmed)
         {
             _patrolArmed = false;
             _followArmed = false;
+            _moveArmed = false;
             Notify(LabelOrderCancelled);
             return true;
         }
@@ -1296,6 +1342,7 @@ internal sealed class PerunMode
         _teleportArmed = false;
         _patrolArmed = false;
         _followArmed = false;
+        _moveArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
@@ -1398,6 +1445,7 @@ internal sealed class PerunMode
         _teleportArmed = false;
         _patrolArmed = false;
         _followArmed = false;
+        _moveArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
