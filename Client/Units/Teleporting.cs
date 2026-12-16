@@ -42,7 +42,7 @@ internal static class Teleporting
         for (int i = 0; i < Buffer.Count; i++)
         {
             Player unit = Buffer[i];
-            Vector3 slot = (yaw == null ? OrderService.Slot(point, i) : NavSnap.WedgeSlot(point, i, heading, spacing, SnapRadius)) + Vector3.up * SlotLift;
+            Vector3 slot = NavSnap.Grounded(yaw == null ? OrderService.Slot(point, i) : NavSnap.WedgeSlot(point, i, heading, spacing, SnapRadius)) + Vector3.up * SlotLift;
             if (unit.IsAI || unit.IsYourPlayer)
             {
                 if (Place(unit, slot))
