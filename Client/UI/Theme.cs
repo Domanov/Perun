@@ -214,12 +214,13 @@ internal static class Theme
         Toast = new GUIStyle(Bar) { alignment = TextAnchor.MiddleCenter, fontSize = 13 };
         Toast.normal.background = header;
 
-        Tile = new GUIStyle(Button) { fontSize = 11, wordWrap = false, padding = new RectOffset(4, 4, 3, 3), margin = new RectOffset(2, 2, 2, 2) };
+        Tile = new GUIStyle(Button) { fontSize = 11, wordWrap = true, padding = new RectOffset(4, 4, 3, 3), margin = new RectOffset(2, 2, 2, 2) };
         OrderTile = Clickable(order, orderHover, orderOn, 11, FontStyle.Normal);
         OrderTile.alignment = TextAnchor.MiddleCenter;
+        OrderTile.wordWrap = true;
         OrderTile.padding = Tile.padding;
         OrderTile.margin = Tile.margin;
-        DangerTile = new GUIStyle(DangerButton) { fontSize = 11, wordWrap = false, padding = Tile.padding, margin = Tile.margin };
+        DangerTile = new GUIStyle(DangerButton) { fontSize = 11, wordWrap = true, padding = Tile.padding, margin = Tile.margin };
 
         RailButton = new GUIStyle(Tab) { fontSize = 11, padding = new RectOffset(2, 2, 4, 4), margin = new RectOffset(0, 0, 0, 4) };
         Chevron = new GUIStyle(Button) { fontSize = 12, padding = new RectOffset(0, 0, 0, 0), margin = new RectOffset(2, 0, 0, 0) };

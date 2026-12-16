@@ -25,7 +25,8 @@ internal sealed class CommandBar
     private const float HealthRowHeight = 14f;
     private const float HealthBarHeight = 7f;
     private const float PercentWidth = 38f;
-    private const int Columns = 4;
+    private const int GameMasterColumns = 4;
+    private const int OrderColumns = 5;
     private const int Unknown = 127;
 
     private enum Tile
@@ -44,7 +45,9 @@ internal sealed class CommandBar
         Follow,
         Stand,
         Crouch,
-        Prone
+        Prone,
+        Grenade,
+        HealOrder
     }
 
     private static readonly string[] TileNames =
@@ -52,18 +55,20 @@ internal sealed class CommandBar
         TileFlyTo, TileLockCam, TileControl, TileHeal,
         TileTeleport, TileDeselect, TileRemove, TileKill,
         TileMove, TileHalt, TilePatrol, TileFollow,
-        LabelStand, LabelCrouch, LabelProne
+        LabelStand, LabelCrouch, LabelProne,
+        TileGrenade, TileHealOrder
     };
 
     private static readonly string[] TileGlyphs =
     {
         GlyphFlyTo, GlyphLockCam, GlyphControl, GlyphHeal, GlyphTeleport, GlyphDeselect, GlyphRemove, GlyphKill,
-        GlyphMove, GlyphHalt, GlyphPatrol, GlyphFollow, GlyphStand, GlyphCrouch, GlyphProne
+        GlyphMove, GlyphHalt, GlyphPatrol, GlyphFollow, GlyphStand, GlyphCrouch, GlyphProne,
+        GlyphGrenade, GlyphHealOrder
     };
 
     private static readonly string[] TileKeys =
     {
-        KeyFlyTo, KeyLockCam, null, null, KeyTeleport, null, KeyRemove, KeyKill, KeyMove, KeyHalt, null, null, null, null, null
+        KeyFlyTo, KeyLockCam, null, null, KeyTeleport, null, KeyRemove, KeyKill, KeyMove, KeyHalt, null, null, null, null, null, null, null
     };
 
     private static readonly string[] StanceNames = { LabelStand, LabelCrouch, LabelProne };
@@ -79,6 +84,8 @@ internal sealed class CommandBar
     private bool _watchOnly;
     private bool _canControl;
     private bool _canOrders;
+    private bool _anyMeds;
+    private bool _anyGrenade;
     private OrderStance _stance;
     private float _tileWidth;
 
@@ -96,6 +103,7 @@ internal sealed class CommandBar
         _canControl = mode.CanControlSelection;
         _canOrders = Commands.CanUseOrders;
         _stance = mode.SelectionStance();
+        RefreshItems(picker.Selection);
         _ordersTitle = !_canOrders ? TitleOrdersHostOnly : _watchOnly ? TitleOrdersProtected : TitleOrders;
 
         StringBuilder b = _builder.Clear();
@@ -149,6 +157,17 @@ internal sealed class CommandBar
         _info = b.ToString();
     }
 
+    private void RefreshItems(IReadOnlyList<Player> selection)
+    {
+        _anyMeds = false;
+        _anyGrenade = false;
+        for (int i = 0; i < selection.Count && !(_anyMeds && _anyGrenade); i++)
+        {
+            _anyMeds |= Commands.HasMeds(selection[i]);
+            _anyGrenade |= Commands.HasGrenade(selection[i]);
+        }
+    }
+
     private void RefreshLabels()
     {
         bool icons = Plugin.TileIcons.Value;
@@ -183,14 +202,13 @@ internal sealed class CommandBar
         GUI.Box(rect, GUIContent.none, Theme.Panel);
 
         float inner = rect.width - Pad * 2f;
-        float section = (inner - InfoWidth - SectionGap * 2f) / 2f;
-        _tileWidth = Mathf.Clamp((section - TileSpacing * (Columns - 1)) / Columns, MinTileWidth, MaxTileWidth);
-        float gridWidth = _tileWidth * Columns + TileSpacing * (Columns - 1);
+        float tiles = inner - InfoWidth - SectionGap * 2f - TileSpacing * (GameMasterColumns + OrderColumns - 2);
+        _tileWidth = Mathf.Clamp(tiles / (GameMasterColumns + OrderColumns), MinTileWidth, MaxTileWidth);
         float height = rect.height - Pad * 2f;
 
         Rect info = new(rect.x + Pad, rect.y + Pad, InfoWidth, height);
-        Rect gameMaster = new(info.xMax + SectionGap, info.y, gridWidth, height);
-        Rect orders = new(gameMaster.xMax + SectionGap, info.y, gridWidth, height);
+        Rect gameMaster = new(info.xMax + SectionGap, info.y, GridWidth(GameMasterColumns), height);
+        Rect orders = new(gameMaster.xMax + SectionGap, info.y, GridWidth(OrderColumns), height);
 
         if (Event.current.type == EventType.Repaint)
         {
@@ -299,6 +317,18 @@ internal sealed class CommandBar
         StanceTile(grid, 0, Tile.Stand, OrderStance.Stand, mode);
         StanceTile(grid, 1, Tile.Crouch, OrderStance.Crouch, mode);
         StanceTile(grid, 2, Tile.Prone, OrderStance.Prone, mode);
+
+        GUI.enabled = actionable && _canOrders && _anyGrenade;
+        bool grenade = mode.GrenadeArmed;
+        if (GUI.Toggle(Cell(grid, 4, 0), grenade, _labels[(int)Tile.Grenade], Theme.OrderTile) && !grenade)
+        {
+            mode.ArmGrenade();
+        }
+        GUI.enabled = actionable && _canOrders && _anyMeds;
+        if (GUI.Button(Cell(grid, 3, 1), _labels[(int)Tile.HealOrder], Theme.OrderTile))
+        {
+            mode.HealOrderSelection();
+        }
         GUI.enabled = true;
         GUILayout.EndArea();
     }
@@ -311,6 +341,8 @@ internal sealed class CommandBar
             mode.SetStance(stance);
         }
     }
+
+    private float GridWidth(int columns) => _tileWidth * columns + TileSpacing * (columns - 1);
 
     private static Rect GridRect(float width) =>
         GUILayoutUtility.GetRect(width, TileHeight * 2f + TileSpacing);

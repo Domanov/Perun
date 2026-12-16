@@ -100,6 +100,7 @@ public class Plugin : BaseUnityPlugin
         Compat.SmoothieControl.Enable();
         HealthPatches.Enable();
         DrakiaXYZ.BigBrain.Brains.BrainManager.AddCustomLayer(typeof(Orders.PerunOrderLayer), Orders.PerunOrderLayer.Brains, Orders.PerunOrderLayer.LayerPriority);
+        DrakiaXYZ.BigBrain.Brains.BrainManager.AddCustomLayer(typeof(Orders.PerunItemLayer), Orders.PerunOrderLayer.Brains, Orders.PerunItemLayer.LayerPriority);
         DrakiaXYZ.BigBrain.Brains.BrainManager.AddCustomLayer(typeof(Orders.PerunEscortLayer), Orders.PerunOrderLayer.Brains, Orders.PerunEscortLayer.LayerPriority);
 
         _mode = new PerunMode();
@@ -132,6 +133,7 @@ public class Plugin : BaseUnityPlugin
             Diagnostics.Tick(Config);
             WorldPause.Tick();
             Orders.OrderService.Tick();
+            Orders.ItemOrders.Tick();
             Units.GroupLeadership.Tick();
             _mode.Tick();
             View.RtsVision.Tick();

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- ORDERS: Heal (the bots treat themselves with the meds they carry, part by part until nothing is left to treat) and Grenade (click the map; the nearest selected bot with a grenade and an arc to the point throws one). Each tile is greyed out unless at least one selected bot carries what it needs. Host only. The GAME MASTER heal is now called Restore health.
+- Zooming in no longer spends wheel notches with no visible change after the camera was held close by a wall or roof while zoomed out.
 - New interface layout: the selection card is now a command bar along the bottom, with the unit's info, a GAME MASTER grid (fly to, lock camera, control, heal, teleport, deselect, remove, kill) and an ORDERS grid (move, halt, patrol, follow, stand/crouch/prone). The Move tile arms a move for the next click, like right-click. Orders that can't be given stay greyed out with the reason in the section title.
 - Every panel can be switched off: List, Command, Dock and Status in the top bar or keys 1-4, kept between raids. The entity list and the dock fold into narrow rails (« and »). Rounded panels and buttons, a coloured health bar, hotkeys printed on the tiles; F12 "Command icons" turns the tile symbols off if they show as boxes.
 - Orders row on the selection card: Patrol (click the map; the bots walk between where they stand and there, over and over), Follow (click a unit; the bots keep a wedge behind it, including human players) and a stance chip (stand, crouch, prone) that the bots keep while carrying out orders and lie down with on arrival. Shift runs. Soft orders still give way to a fight and carry on afterwards. Host only for now.

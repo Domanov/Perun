@@ -117,7 +117,9 @@ internal static class Commands
         {
             return Remote.Halt(Copy(units));
         }
-        return OrderService.Halt(Copy(units));
+        List<Player> copy = Copy(units);
+        ItemOrders.Cancel(copy);
+        return OrderService.Halt(copy);
     }
 
     public static void Remove(IReadOnlyList<Player> units, bool kill)
@@ -175,6 +177,16 @@ internal static class Commands
 
     public static int Follow(IReadOnlyList<Player> units, Player target, bool run) =>
         Remote == null ? OrderService.Follow(Copy(units), target, run) : 0;
+
+    public static int HealOrder(IReadOnlyList<Player> units) =>
+        Remote == null ? ItemOrders.Heal(Copy(units)) : 0;
+
+    public static GrenadeResult Grenade(IReadOnlyList<Player> units, Vector3 point) =>
+        Remote == null ? ItemOrders.Throw(Copy(units), point) : GrenadeResult.NoGrenade;
+
+    public static bool HasMeds(Player unit) => Remote == null && ItemOrders.HasMeds(unit != null ? unit.AIData?.BotOwner : null);
+
+    public static bool HasGrenade(Player unit) => Remote == null && ItemOrders.HasGrenade(unit != null ? unit.AIData?.BotOwner : null);
 
     public static int SetStance(IReadOnlyList<Player> units, OrderStance stance) =>
         Remote == null ? OrderService.SetStance(Copy(units), stance) : 0;

@@ -39,6 +39,12 @@ internal static class Constants
         internal const string LabelSelectUnitsFirst = "Select units first";
         internal const string LabelPickTeleport = "Click where to teleport the selection · right-click cancels";
         internal const string LabelPickMove = "Click the map to move there · Shift runs · Ctrl forces · right-click cancels";
+        internal const string LabelPickGrenade = "Click where to throw a grenade · right-click cancels";
+        internal const string LabelGrenadeThrown = "Grenade out";
+        internal const string LabelNoGrenades = "No grenades in the selection";
+        internal const string LabelGrenadeOutOfReach = "Out of throwing range";
+        internal const string LabelHealing = "Healing: {0} unit(s)";
+        internal const string LabelNoMeds = "No meds in the selection";
         internal const string LabelPickPatrol = "Click the map to patrol there · Shift runs · right-click cancels";
         internal const string LabelPickFollow = "Click a unit to follow · Shift runs · right-click cancels";
         internal const string LabelOrdersHostOnly = "Orders: host only";

@@ -10,6 +10,14 @@ internal static class Constants
         internal const string DumpEscortOf = "Perun escort of ";
     }
 
+    internal static class PerunItemLayer
+    {
+        internal const string BrainLayerItem = "PerunItem";
+        internal const string BrainReasonItem = "Perun item order";
+
+        internal const string DumpItem = "Perun item order {0} started={1}";
+    }
+
     internal static class PerunOrderLayer
     {
         internal const string BrainArenaFighter = "ArenaFighter";

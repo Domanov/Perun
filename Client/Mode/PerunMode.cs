@@ -74,6 +74,7 @@ internal sealed class PerunMode
     private bool _patrolArmed;
     private bool _followArmed;
     private bool _moveArmed;
+    private bool _grenadeArmed;
     private Player _settling;
     private readonly CameraFlight _flight = new();
     private bool _flyingBack;
@@ -169,7 +170,7 @@ internal sealed class PerunMode
         }
     }
 
-    private bool IsPlacing() => _teleportArmed || _returnArmed || _patrolArmed || _followArmed || _moveArmed || (Hud != null && (Hud.Spawn.Armed || Hud.Events.Armed));
+    private bool IsPlacing() => _teleportArmed || _returnArmed || _patrolArmed || _followArmed || _moveArmed || _grenadeArmed || (Hud != null && (Hud.Spawn.Armed || Hud.Events.Armed));
 
     public float GroupSpacing { get; private set; } = SpawnService.DefaultGroupSpacing;
 
@@ -230,6 +231,7 @@ internal sealed class PerunMode
         _patrolArmed = false;
         _followArmed = false;
         _moveArmed = false;
+        _grenadeArmed = false;
         Hud?.Events.Disarm();
         _teleportArmed = true;
         Notify(LabelPickTeleport);
@@ -259,6 +261,7 @@ internal sealed class PerunMode
         _teleportArmed = false;
         _patrolArmed = false;
         _followArmed = false;
+        _grenadeArmed = false;
         Hud?.Spawn.Disarm();
         Hud?.Events.Disarm();
         _moveArmed = true;
@@ -277,6 +280,34 @@ internal sealed class PerunMode
             }
         }
         return LastStance;
+    }
+
+    public bool GrenadeArmed => _grenadeArmed;
+
+    public void ArmGrenade()
+    {
+        if (ArmOrder())
+        {
+            Hud?.Events.Disarm();
+            _grenadeArmed = true;
+            Notify(LabelPickGrenade);
+        }
+    }
+
+    public void HealOrderSelection()
+    {
+        if (!Commands.CanUseOrders)
+        {
+            Notify(LabelOrdersHostOnly);
+            return;
+        }
+        if (Picker.Selection.Count == 0 || OnlyWatchable())
+        {
+            return;
+        }
+
+        int healing = Commands.HealOrder(Picker.Selection);
+        Notify(healing == 0 ? LabelNoMeds : string.Format(LabelHealing, healing));
     }
 
     public void ArmPatrol()
@@ -318,6 +349,7 @@ internal sealed class PerunMode
         _patrolArmed = false;
         _followArmed = false;
         _moveArmed = false;
+        _grenadeArmed = false;
         Hud?.Spawn.Disarm();
         return true;
     }
@@ -994,7 +1026,16 @@ internal sealed class PerunMode
         if (_moveArmed)
         {
             _moveArmed = false;
+            _grenadeArmed = false;
             IssueOrder(point, ShiftHeld(), Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
+            return true;
+        }
+
+        if (_grenadeArmed)
+        {
+            _grenadeArmed = false;
+            GrenadeResult thrown = Commands.Grenade(Picker.Selection, point);
+            Notify(thrown == GrenadeResult.Thrown ? LabelGrenadeThrown : thrown == GrenadeResult.NoGrenade ? LabelNoGrenades : LabelGrenadeOutOfReach);
             return true;
         }
 
@@ -1076,11 +1117,12 @@ internal sealed class PerunMode
 
     private bool CancelPlacing()
     {
-        if (_patrolArmed || _followArmed || _moveArmed)
+        if (_patrolArmed || _followArmed || _moveArmed || _grenadeArmed)
         {
             _patrolArmed = false;
             _followArmed = false;
             _moveArmed = false;
+            _grenadeArmed = false;
             Notify(LabelOrderCancelled);
             return true;
         }
@@ -1343,6 +1385,7 @@ internal sealed class PerunMode
         _patrolArmed = false;
         _followArmed = false;
         _moveArmed = false;
+        _grenadeArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
@@ -1446,6 +1489,7 @@ internal sealed class PerunMode
         _patrolArmed = false;
         _followArmed = false;
         _moveArmed = false;
+        _grenadeArmed = false;
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
@@ -1467,6 +1511,7 @@ internal sealed class PerunMode
         ReleaseRemote();
         UnitRegistry.Clear();
         OrderService.Clear();
+        ItemOrders.Clear();
         WorldPause.ResetSilently();
         Hud?.Spawn.Disarm();
         Plugin.Log.LogWarning($"RTS mode stopped: {reason}");

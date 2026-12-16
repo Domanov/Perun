@@ -1002,21 +1002,15 @@ internal sealed class PerunHud
         }
         _statusLeft = b.ToString();
 
-        _statusRight = _spawn.Group != null
-            ? LabelPlacingGroupClick
-            : _spawn.Armed
-                ? LabelPlacingClickThe
-                : _mode.TeleportArmed
-                    ? LabelPlacingTeleport
-                    : _mode.MoveArmed
-                        ? LabelPlacingMove
-                        : _mode.PatrolArmed
-                            ? LabelPlacingPatrol
-                            : _mode.FollowArmed
-                                ? LabelPlacingFollow
-                                : _events.Armed
-                                    ? LabelPlacingMortar
-                                    : _hint;
+        _statusRight = _spawn.Group != null ? LabelPlacingGroupClick
+            : _spawn.Armed ? LabelPlacingClickThe
+            : _mode.TeleportArmed ? LabelPlacingTeleport
+            : _mode.MoveArmed ? LabelPlacingMove
+            : _mode.GrenadeArmed ? LabelPlacingGrenade
+            : _mode.PatrolArmed ? LabelPlacingPatrol
+            : _mode.FollowArmed ? LabelPlacingFollow
+            : _events.Armed ? LabelPlacingMortar
+            : _hint;
 
         b.Clear();
         if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance.GameDateTime != null)
