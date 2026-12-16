@@ -18,6 +18,9 @@ internal static class RenderProbe
     private const float ProbeHeight = 4f;
     private const int MaxRenderers = 60;
     private const int PathDepth = 4;
+    private const float ProbeRange = 500f;
+    private static readonly Vector3 ViewportCentre = new(0.5f, 0.5f, 0f);
+    private static readonly HashSet<StaticDeferredDecal> WinterHiddenDecals = new();
 
     private static readonly HashSet<Renderer> WinterHidden = new();
     private static readonly StringBuilder Builder = new();
@@ -27,6 +30,17 @@ internal static class RenderProbe
     {
         if (!Plugin.Verbose.Value || !mode.Active || !Plugin.ProbeKey.Value.IsDown())
         {
+            return;
+        }
+        if (mode.Controlling)
+        {
+            Camera eyes = Camera.main;
+            if (eyes == null || !Physics.Raycast(eyes.ViewportPointToRay(ViewportCentre), out RaycastHit hit, ProbeRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                Plugin.Log.LogInfo("Probe: no ground at the screen centre");
+                return;
+            }
+            Probe(hit.point, eyes);
             return;
         }
         CursorPicker picker = mode.Picker;
@@ -70,6 +84,18 @@ internal static class RenderProbe
             Plugin.Log.LogInfo($"Probe: {Builder}");
         }
         Plugin.Log.LogInfo($"Probe: {found} renderer(s) within {ProbeRadius} m, {blocked} not drawn");
+
+        int decals = 0;
+        foreach (StaticDeferredDecal decal in Resources.FindObjectsOfTypeAll<StaticDeferredDecal>())
+        {
+            if (decal == null || !decal.gameObject.scene.IsValid() || !area.Contains(decal.transform.position) || ++decals > MaxRenderers)
+            {
+                continue;
+            }
+            Builder.Clear().Append(WinterHiddenDecals.Contains(decal) ? ReasonWinter : decal.isActiveAndEnabled ? LabelDrawn : ReasonRendererOff).Append(" | decal ");
+            AppendPath(decal.transform);
+            Plugin.Log.LogInfo($"Probe: {Builder}");
+        }
     }
 
     private static string Blocker(Renderer renderer, Camera camera)
@@ -138,6 +164,7 @@ internal static class RenderProbe
     private static string ReadWinterHidden()
     {
         WinterHidden.Clear();
+        WinterHiddenDecals.Clear();
         if (!Chainloader.PluginInfos.TryGetValue(GuidWinter, out BepInEx.PluginInfo info) || info.Instance == null)
         {
             return LabelWinterAbsent;
@@ -157,6 +184,16 @@ internal static class RenderProbe
                 }
             }
         }
-        return string.Format(LabelWinterHidden, WinterHidden.Count);
+        if (AccessTools.Field(snow.GetType(), FieldHiddenDecals)?.GetValue(snow) is List<StaticDeferredDecal> decals)
+        {
+            foreach (StaticDeferredDecal decal in decals)
+            {
+                if (decal != null)
+                {
+                    WinterHiddenDecals.Add(decal);
+                }
+            }
+        }
+        return string.Format(LabelWinterHidden, WinterHidden.Count, WinterHiddenDecals.Count);
     }
 }

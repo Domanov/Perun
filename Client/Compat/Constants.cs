@@ -61,12 +61,13 @@ internal static class Constants
         internal const string GuidWinter = "com.harmonyzt.winteroutbreak";
         internal const string FieldVoxelSnow = "_voxelSnow";
         internal const string FieldHiddenOverlays = "_hiddenOverlays";
+        internal const string FieldHiddenDecals = "_hiddenDecals";
 
         internal const string LabelDrawn = "drawn";
         internal const string LabelNone = "none";
         internal const string LabelWinterAbsent = "Winter Outbreak not loaded";
         internal const string LabelWinterNoSnow = "Winter Outbreak has no ground snow";
-        internal const string LabelWinterHidden = "Winter Outbreak hides {0} floor overlay(s)";
+        internal const string LabelWinterHidden = "Winter Outbreak hides {0} floor overlay(s) and {1} decal(s)";
 
         internal const string ReasonInactive = "inactive under ";
         internal const string ReasonWinter = "hidden by Winter Outbreak";

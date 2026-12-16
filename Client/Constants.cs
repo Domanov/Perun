@@ -87,7 +87,7 @@ internal static class Constants
         internal const string ConfigDescriptionSelectionColour = "Brackets around selected units and the selection box.";
         internal const string ConfigDescriptionGameMasterPassword = "Only for raids with a Fika headless host. On the headless host: players who enter this password can become the game master (one at a time). On your own PC: the password to send to the headless host when you press the RTS key. Leave empty to turn it off.";
         internal const string ConfigDescriptionAllowTakeControlInFika = "Lets the Fika host take control of a bot (G) like in single player. Not for a headless host's game master. Experimental: report anything odd other players see.";
-        internal const string ConfigDescriptionProbeKey = "With Verbose logging on, in RTS mode: logs every renderer within 2 m of the point under the cursor and what keeps it from drawing (game culling, Winter Outbreak, LOD, camera layer). For missing floors or streets.";
+        internal const string ConfigDescriptionProbeKey = "With Verbose logging on: logs every renderer and decal within 2 m of the point under the cursor (RTS mode) or at the screen centre (controlling a bot) and what keeps it from drawing (game culling, Winter Outbreak, LOD, camera layer). For missing floors or streets.";
         internal const string ConfigDescriptionVerboseLogging = "Log every step of entering and leaving RTS mode, plus the game, plugin list and Perun settings once, and each raid's map and Fika role. Arsenal changes log every step with the unit's hands and animator state, and keep watching the unit's hands for 20 s afterwards.";
         internal const string ConfigDescriptionLabelColour = "Label colour in the RTS view.";
 
