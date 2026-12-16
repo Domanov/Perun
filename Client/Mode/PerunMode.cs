@@ -68,6 +68,7 @@ internal sealed class PerunMode
     private float _friendlyCheckAt;
     private Task _handsLoad;
     private Player _handsFor;
+    private Player _handsPrefetched;
     private float _claimUntil;
     private bool _teleportArmed;
     private bool _returnArmed;
@@ -549,6 +550,7 @@ internal sealed class PerunMode
         KeepCursor();
         Camera.Tick();
         Picker.Tick(_camera);
+        PrefetchHands();
 
         if (PerunHud.InputBlocked)
         {
@@ -573,6 +575,20 @@ internal sealed class PerunMode
     private static bool FikaAllowsControl => !FikaInfo.Present || (Plugin.FikaControl.Value && FikaInfo.IsServer && !FikaInfo.IsHeadless);
 
     public void RequestControl() => _controlRequested = Active && !_takeover.Active && _handsLoad == null && _settling == null && !_flight.Active;
+
+    private void PrefetchHands()
+    {
+        Player selected = Picker.Selection.Count == 1 ? Picker.Selected : null;
+        if (selected == _handsPrefetched)
+        {
+            return;
+        }
+        _handsPrefetched = selected;
+        if (selected != null && CanControlSelection)
+        {
+            ControlHands.Prefetch(selected);
+        }
+    }
 
     public bool CanControlSelection =>
         !Commands.IsRemote && FikaAllowsControl && Picker.Selection.Count == 1 && Picker.Selected?.AIData?.BotOwner != null && !Bots.IsProtected(Picker.Selected);
@@ -1426,6 +1442,7 @@ internal sealed class PerunMode
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
+        _handsPrefetched = null;
         _flight.Stop();
         _flyingBack = false;
         if (_finishWhenArrived != null)
@@ -1531,6 +1548,7 @@ internal sealed class PerunMode
         _returnArmed = false;
         _handsLoad = null;
         _handsFor = null;
+        _handsPrefetched = null;
         _flight.Stop();
         _flyingBack = false;
         if (_finishWhenArrived != null)
