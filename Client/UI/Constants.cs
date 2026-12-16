@@ -296,6 +296,7 @@ internal static class Constants
         internal const string MarkerOurs = Markup.GlyphStar + " ";
         internal const string MarkerForced = "✖";
         internal const string MarkerMove = "✚";
+        internal const string MarkerGrenade = "✹";
 
         internal const string SpinnerFrameOne = "◐";
         internal const string SpinnerFrameTwo = "◓";

@@ -17,6 +17,7 @@ internal sealed class ItemOrder
     public float IssuedAt;
     public bool Started;
     public int Applied;
+    public Vector3 Target;
 }
 
 internal enum GrenadeResult
@@ -98,7 +99,7 @@ internal static class ItemOrders
                 continue;
             }
 
-            Orders[bot] = new ItemOrder { Kind = ItemOrderKind.Grenade, IssuedAt = Time.time };
+            Orders[bot] = new ItemOrder { Kind = ItemOrderKind.Grenade, IssuedAt = Time.time, Target = point };
             bot.WeaponManager.Grenades.SetThrowData(data);
             Candidates.Clear();
             return GrenadeResult.Thrown;
@@ -121,6 +122,20 @@ internal static class ItemOrders
             }
         }
         return null;
+    }
+
+    public static void GrenadeTargets(List<Vector3> throwers, List<Vector3> targets)
+    {
+        throwers.Clear();
+        targets.Clear();
+        foreach (KeyValuePair<BotOwner, ItemOrder> entry in Orders)
+        {
+            if (entry.Value.Kind == ItemOrderKind.Grenade && entry.Key != null)
+            {
+                throwers.Add(entry.Key.Position);
+                targets.Add(entry.Value.Target);
+            }
+        }
     }
 
     public static void Finish(BotOwner bot) => Orders.Remove(bot);

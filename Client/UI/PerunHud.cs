@@ -145,6 +145,8 @@ internal sealed class PerunHud
 
     private GUIStyle _label;
     private GUIStyle _marker;
+    private readonly List<Vector3> _grenadeThrowers = new();
+    private readonly List<Vector3> _grenadeTargets = new();
     private GUIStyle _label2;
     private GUIStyle _banner;
 
@@ -799,6 +801,8 @@ internal sealed class PerunHud
             }
         }
 
+        DrawGrenadeTargets(camera);
+
         if (picker.Circling)
         {
             Color previous = GUI.color;
@@ -959,6 +963,30 @@ internal sealed class PerunHud
                 {
                     GUI.DrawTexture(new Rect(point.x - RoutePointSize / 2f, point.y - RoutePointSize / 2f, RoutePointSize, RoutePointSize), _dot);
                 }
+            }
+        }
+        GUI.color = previous;
+    }
+
+    private void DrawGrenadeTargets(Camera camera)
+    {
+        ItemOrders.GrenadeTargets(_grenadeThrowers, _grenadeTargets);
+        if (_grenadeTargets.Count == 0)
+        {
+            return;
+        }
+        _dot ??= Dot(32);
+        Color previous = GUI.color;
+        GUI.color = Theme.Danger;
+        for (int i = 0; i < _grenadeTargets.Count; i++)
+        {
+            if (Plugin.OrderLines.Value)
+            {
+                DottedLine(camera, _grenadeThrowers[i], _grenadeTargets[i]);
+            }
+            if (CursorPicker.ToScreen(camera, _grenadeTargets[i], out Vector2 target))
+            {
+                GUI.Label(new Rect(target.x - 20f, target.y - 20f, 40f, 40f), MarkerGrenade, _marker);
             }
         }
         GUI.color = previous;
